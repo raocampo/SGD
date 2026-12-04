@@ -2643,8 +2643,25 @@ async function imprimirReporteResumenEquipos() {
   const campeonato = obtenerCampeonatoPorId(campeonatoId);
   const auspiciantes = await cargarAuspiciantesActivosReporte(campeonatoId);
 
+  // «A favor» en vez de $0,00 cuando el equipo pagó de más en un rubro, para
+  // que la suma de las columnas cuadre con el Total.
+  const celdaSaldo = (rubro) => {
+    const s = describirSaldoRubroFinanzas(rubro);
+    const prefijo = s.etiqueta === "A favor" ? "A favor " : "";
+    return `<td class="num ${s.claseImpresion}">${prefijo}${formatoMoneda(s.monto)}</td>`;
+  };
+  let hayFavorImpresion = false;
   const filas = filasData
     .map((x, idx) => {
+      const ins = describirSaldoRubroFinanzas(x.inscripcion);
+      const tot = describirSaldoRubroFinanzas(x.total);
+      if (
+        ["inscripcion", "arbitraje", "tarjetas_amarillas", "tarjetas_rojas", "multas_otras"].some(
+          (k) => describirSaldoRubroFinanzas(x[k]).etiqueta === "A favor"
+        )
+      ) {
+        hayFavorImpresion = true;
+      }
       return `
         <tr>
           <td>${idx + 1}</td>
@@ -2652,13 +2669,13 @@ async function imprimirReporteResumenEquipos() {
           <td>${escaparHtml(x.evento_nombre || "Sin categoría")}${x.equipo_en_categoria === false ? ' <strong class="deuda">(no es su categoría)</strong>' : ""}</td>
           <td class="num">
             <div>Pagado: <span class="${x.inscripcion.abonos > 0 ? "ok" : ""}">${formatoMoneda(x.inscripcion.abonos || 0)}</span></div>
-            <div>Debe: <span class="${x.inscripcion.saldo > 0 ? "deuda" : "ok"}">${formatoMoneda(Math.max(0, x.inscripcion.saldo))}</span></div>
+            <div>${ins.etiqueta}: <span class="${ins.claseImpresion}">${formatoMoneda(ins.monto)}</span></div>
           </td>
-          <td class="num ${x.arbitraje.saldo > 0 ? "deuda" : "ok"}">${formatoMoneda(Math.max(0, x.arbitraje.saldo))}</td>
-          <td class="num ${x.tarjetas_amarillas.saldo > 0 ? "deuda" : "ok"}">${formatoMoneda(Math.max(0, x.tarjetas_amarillas.saldo))}</td>
-          <td class="num ${x.tarjetas_rojas.saldo > 0 ? "deuda" : "ok"}">${formatoMoneda(Math.max(0, x.tarjetas_rojas.saldo))}</td>
-          <td class="num ${x.multas_otras.saldo > 0 ? "deuda" : "ok"}">${formatoMoneda(Math.max(0, x.multas_otras.saldo))}</td>
-          <td class="num ${x.total.saldo > 0 ? "deuda" : "ok"}">${formatoMoneda(x.total.saldo)}</td>
+          ${celdaSaldo(x.arbitraje)}
+          ${celdaSaldo(x.tarjetas_amarillas)}
+          ${celdaSaldo(x.tarjetas_rojas)}
+          ${celdaSaldo(x.multas_otras)}
+          <td class="num ${tot.claseImpresion}">${tot.etiqueta === "A favor" ? "A favor " : ""}${formatoMoneda(tot.monto)}</td>
         </tr>
       `;
     })
@@ -2694,6 +2711,11 @@ async function imprimirReporteResumenEquipos() {
         </thead>
         <tbody>${filas}</tbody>
       </table>
+      ${
+        hayFavorImpresion
+          ? `<div class="fin-report-sub">«A favor»: pagó más de lo cargado en ese rubro; se descuenta del Total (todos los cargos menos todos los pagos).</div>`
+          : ""
+      }
     </div>
     ${renderPieAuspiciantes(auspiciantes)}
   `;
@@ -2921,6 +2943,7 @@ function asegurarEstilosImpresionFinanzas() {
       }
       .ok { color: #15803d; font-weight: 700; }
       .deuda { color: #b91c1c; font-weight: 700; }
+      .favor { color: #1d4ed8; font-weight: 700; }
       #fin-print-offscreen .acciones-gasto { display: none !important; }
       #fin-print-offscreen table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
       #fin-print-offscreen th,
@@ -3134,22 +3157,38 @@ function renderBadgeEstadoFinanzas(estado) {
   return `<span class="fin-badge-estado fin-badge-${escaparHtml(clave)}">${escaparHtml(texto)}</span>`;
 }
 
-function renderCeldaRubroFinanzas(rubro) {
+// Saldo de un rubro: cargos - abonos. Si es negativo el equipo pagó de más
+// en ese rubro («a favor») y eso descuenta del Total; antes se mostraba
+// «Debe $0,00» y el Total parecía no cuadrar (caso Bimbo, 04-dic-2026).
+function describirSaldoRubroFinanzas(rubro) {
+  const saldo = Number(rubro?.saldo ?? Number(rubro?.cargos || 0) - Number(rubro?.abonos || 0)) || 0;
+  if (saldo < -0.004) return { etiqueta: "A favor", monto: -saldo, clase: "fin-saldo-favor", claseImpresion: "favor" };
+  return { etiqueta: "Debe", monto: Math.max(0, saldo), clase: saldo > 0.004 ? "fin-saldo-deuda" : "fin-saldo-ok", claseImpresion: saldo > 0.004 ? "deuda" : "ok" };
+}
+
+function renderCeldaRubroFinanzas(rubro, { esTotal = false } = {}) {
   if (!rubro) return `<span class="fin-badge-estado fin-badge-sin_cargo">Sin cargo</span>`;
-  if ((rubro.cargos ?? 0) === 0 || rubro.estado === "sin_cargo") {
+  const pagado = Number(rubro.abonos || 0);
+  // Sin cargos y sin pagos: nada que mostrar. Con pagos sin cargo (p. ej.
+  // tarjetas cobradas en la planilla pero no registradas) se muestra el saldo
+  // a favor en vez de ocultarlo.
+  if (Number(rubro.cargos || 0) === 0 && pagado === 0) {
     return `<span class="fin-badge-estado fin-badge-sin_cargo">Sin cargo</span>`;
   }
-  const pagado = Number(rubro.abonos || 0);
-  const saldo = Number(rubro.saldo || 0);
-  const debeDisplay = Math.max(0, saldo);
+  const s = describirSaldoRubroFinanzas(rubro);
+  const ayuda = esTotal
+    ? ' title="Total = todos los cargos − todos los pagos. Un saldo a favor en un rubro descuenta del total."'
+    : s.etiqueta === "A favor"
+    ? ' title="Pagó más de lo que se le cargó en este rubro. Revisa la planilla o los movimientos."'
+    : "";
   return `
     <div class="fin-rubro-fila">
       <span class="fin-rubro-lbl">Pagado</span>
       <span class="${pagado > 0 ? "fin-saldo-ok" : "fin-rubro-cero"}">${formatoMoneda(pagado)}</span>
     </div>
-    <div class="fin-rubro-fila">
-      <span class="fin-rubro-lbl">Debe</span>
-      <span class="${debeDisplay > 0 ? "fin-saldo-deuda" : "fin-saldo-ok"}">${formatoMoneda(debeDisplay)}</span>
+    <div class="fin-rubro-fila"${ayuda}>
+      <span class="fin-rubro-lbl">${s.etiqueta}</span>
+      <span class="${s.clase}">${formatoMoneda(s.monto)}</span>
     </div>
   `;
 }
@@ -3172,6 +3211,11 @@ function renderTablaResumenEquipos(equipos = []) {
     return;
   }
 
+  const hayFavor = equipos.some((x) =>
+    ["inscripcion", "arbitraje", "tarjetas_amarillas", "tarjetas_rojas", "multas_otras"].some(
+      (k) => describirSaldoRubroFinanzas(x[k]).etiqueta === "A favor"
+    )
+  );
   const rows = equipos
     .map((x, idx) => {
       return `
@@ -3184,7 +3228,7 @@ function renderTablaResumenEquipos(equipos = []) {
           <td>${renderCeldaRubroFinanzas(x.tarjetas_amarillas)}</td>
           <td>${renderCeldaRubroFinanzas(x.tarjetas_rojas)}</td>
           <td>${renderCeldaRubroFinanzas(x.multas_otras)}</td>
-          <td>${renderCeldaRubroFinanzas(x.total)}</td>
+          <td>${renderCeldaRubroFinanzas(x.total, { esTotal: true })}</td>
         </tr>
       `;
     })
@@ -3207,6 +3251,11 @@ function renderTablaResumenEquipos(equipos = []) {
       </thead>
       <tbody>${rows}</tbody>
     </table>
+    ${
+      hayFavor
+        ? `<p class="fin-resumen-equipos-hint">«A favor»: el equipo pagó más de lo cargado en ese rubro (p. ej. un pago anotado en la planilla sin su tarjeta o sin su cargo de arbitraje). Ese valor se descuenta del <strong>Total</strong>, que es todos los cargos menos todos los pagos.</p>`
+        : ""
+    }
   `;
 }
 

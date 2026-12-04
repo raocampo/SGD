@@ -6832,6 +6832,12 @@ body.page-finanzas {
   font-weight: 700;
 }
 
+/* Saldo a favor de un rubro: el equipo pagó más de lo cargado. */
+.page-finanzas .fin-saldo-favor {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
 .page-finanzas .badge {
   display: inline-block;
   border-radius: 999px;

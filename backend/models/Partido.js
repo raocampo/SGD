@@ -3403,7 +3403,13 @@ class Partido {
       ADD COLUMN IF NOT EXISTS observaciones_visitante TEXT,
       ADD COLUMN IF NOT EXISTS observaciones_arbitro TEXT,
       ADD COLUMN IF NOT EXISTS registro_jugadores_local JSONB NOT NULL DEFAULT '[]'::jsonb,
-      ADD COLUMN IF NOT EXISTS registro_jugadores_visitante JSONB NOT NULL DEFAULT '[]'::jsonb
+      ADD COLUMN IF NOT EXISTS registro_jugadores_visitante JSONB NOT NULL DEFAULT '[]'::jsonb,
+      ADD COLUMN IF NOT EXISTS amarillas_tecnicas_local INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS amarillas_tecnicas_visitante INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS rojas_tecnicas_local INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS rojas_tecnicas_visitante INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS pago_mora_local NUMERIC(10,2) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS pago_mora_visitante NUMERIC(10,2) NOT NULL DEFAULT 0
     `);
 
     await pool.query(`
@@ -3522,7 +3528,13 @@ class Partido {
           observaciones_visitante,
           observaciones_arbitro,
           registro_jugadores_local,
-          registro_jugadores_visitante
+          registro_jugadores_visitante,
+          amarillas_tecnicas_local,
+          amarillas_tecnicas_visitante,
+          rojas_tecnicas_local,
+          rojas_tecnicas_visitante,
+          pago_mora_local,
+          pago_mora_visitante
         FROM partido_planillas
         WHERE partido_id = $1
         LIMIT 1
@@ -3599,6 +3611,9 @@ class Partido {
              c.organizador AS campeonato_organizador,
              c.logo_url AS campeonato_logo_url,
              c.nombre AS campeonato_nombre,
+             COALESCE(c.costo_arbitraje, 0)::numeric(12,2) AS costo_arbitraje,
+             COALESCE(c.costo_tarjeta_amarilla, 0)::numeric(12,2) AS costo_tarjeta_amarilla,
+             COALESCE(c.costo_tarjeta_roja, 0)::numeric(12,2) AS costo_tarjeta_roja,
              COALESCE(c.requiere_cedula_jugador, true) AS requiere_cedula_jugador,
              COALESCE(c.requiere_foto_cedula, false) AS requiere_foto_cedula,
              COALESCE(c.requiere_foto_carnet, false) AS requiere_foto_carnet,
@@ -3776,6 +3791,14 @@ class Partido {
             Number(planilla?.pago_arbitraje_visitante ?? 0),
         pago_local: Number(planilla?.pago_local || 0),
         pago_visitante: Number(planilla?.pago_visitante || 0),
+        // Tarjetas al cuerpo técnico anotadas en mesa (sin jugador) y pago de
+        // la multa por no presentación de un partido anterior (mora).
+        amarillas_tecnicas_local: Number(planilla?.amarillas_tecnicas_local || 0),
+        amarillas_tecnicas_visitante: Number(planilla?.amarillas_tecnicas_visitante || 0),
+        rojas_tecnicas_local: Number(planilla?.rojas_tecnicas_local || 0),
+        rojas_tecnicas_visitante: Number(planilla?.rojas_tecnicas_visitante || 0),
+        pago_mora_local: Number(planilla?.pago_mora_local || 0),
+        pago_mora_visitante: Number(planilla?.pago_mora_visitante || 0),
         observaciones: planilla?.observaciones_local || planilla?.observaciones || "",
         observaciones_local: planilla?.observaciones_local || planilla?.observaciones || "",
         observaciones_visitante: planilla?.observaciones_visitante || "",
@@ -4376,6 +4399,17 @@ class Partido {
       const pagoVisitante = visitanteBloqueado
         ? 0
         : Number.parseFloat(pagos.pago_visitante ?? 0) || 0;
+      const enteroTecnicas = (v) => {
+        const n = Number.parseInt(v, 10);
+        return Number.isFinite(n) && n > 0 ? Math.min(n, 20) : 0;
+      };
+      const tecnicas = typeof datos.tarjetas_tecnicas === "object" && datos.tarjetas_tecnicas ? datos.tarjetas_tecnicas : {};
+      const amarillasTecnicasLocal = localBloqueado ? 0 : enteroTecnicas(tecnicas.amarillas_local);
+      const amarillasTecnicasVisitante = visitanteBloqueado ? 0 : enteroTecnicas(tecnicas.amarillas_visitante);
+      const rojasTecnicasLocal = localBloqueado ? 0 : enteroTecnicas(tecnicas.rojas_local);
+      const rojasTecnicasVisitante = visitanteBloqueado ? 0 : enteroTecnicas(tecnicas.rojas_visitante);
+      const pagoMoraLocal = localBloqueado ? 0 : Math.max(0, Number.parseFloat(pagos.pago_mora_local ?? 0) || 0);
+      const pagoMoraVisitante = visitanteBloqueado ? 0 : Math.max(0, Number.parseFloat(pagos.pago_mora_visitante ?? 0) || 0);
       const pagoTa = pagoTaLocal + pagoTaVisitante;
       const pagoTr = pagoTrLocal + pagoTrVisitante;
       const pagoArbitraje = pagoArbitrajeLocal + pagoArbitrajeVisitante;
@@ -4461,10 +4495,14 @@ class Partido {
               pago_arbitraje_local, pago_arbitraje_visitante,
               pago_arbitraje, pago_local, pago_visitante,
               observaciones, observaciones_local, observaciones_visitante,
-              observaciones_arbitro, registro_jugadores_local, registro_jugadores_visitante, updated_at
+              observaciones_arbitro, registro_jugadores_local, registro_jugadores_visitante,
+              amarillas_tecnicas_local, amarillas_tecnicas_visitante,
+              rojas_tecnicas_local, rojas_tecnicas_visitante,
+              pago_mora_local, pago_mora_visitante, updated_at
             )
           VALUES
-            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb, $20::jsonb, CURRENT_TIMESTAMP)
+            ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::jsonb, $20::jsonb,
+             $21, $22, $23, $24, $25, $26, CURRENT_TIMESTAMP)
           ON CONFLICT (partido_id)
           DO UPDATE SET
             ambos_no_presentes = EXCLUDED.ambos_no_presentes,
@@ -4486,6 +4524,12 @@ class Partido {
             observaciones_arbitro = EXCLUDED.observaciones_arbitro,
             registro_jugadores_local = EXCLUDED.registro_jugadores_local,
             registro_jugadores_visitante = EXCLUDED.registro_jugadores_visitante,
+            amarillas_tecnicas_local = EXCLUDED.amarillas_tecnicas_local,
+            amarillas_tecnicas_visitante = EXCLUDED.amarillas_tecnicas_visitante,
+            rojas_tecnicas_local = EXCLUDED.rojas_tecnicas_local,
+            rojas_tecnicas_visitante = EXCLUDED.rojas_tecnicas_visitante,
+            pago_mora_local = EXCLUDED.pago_mora_local,
+            pago_mora_visitante = EXCLUDED.pago_mora_visitante,
             updated_at = CURRENT_TIMESTAMP
         `,
         [
@@ -4509,6 +4553,12 @@ class Partido {
           observacionesArbitro,
           JSON.stringify(registroJugadoresLocal),
           JSON.stringify(registroJugadoresVisitante),
+          amarillasTecnicasLocal,
+          amarillasTecnicasVisitante,
+          rojasTecnicasLocal,
+          rojasTecnicasVisitante,
+          pagoMoraLocal,
+          pagoMoraVisitante,
         ]
       );
 
@@ -4576,9 +4626,15 @@ class Partido {
         pagoTaVisitante,
         pagoTrLocal,
         pagoTrVisitante,
+        pagoMoraLocal,
+        pagoMoraVisitante,
       }, {
         ambosNoPresentes,
         inasistenciaEquipo,
+        amarillasTecnicasLocal,
+        amarillasTecnicasVisitante,
+        rojasTecnicasLocal,
+        rojasTecnicasVisitante,
       });
       await this.sincronizarEstadoNoPresentacionesEvento(client, partido);
       avisoMorosidad = await this.obtenerAvisoMorosidadPlanilla(client, partido);
@@ -4750,7 +4806,6 @@ class Partido {
     const inasistenciaEquipo = ambosNoPresentes
       ? "ambos"
       : normalizarInasistenciaEquipoPlanilla(opciones?.inasistenciaEquipo);
-    const hayInasistencia = inasistenciaEquipo !== "ninguno";
 
     const tarjetasR = await client.query(
       `
@@ -4783,14 +4838,26 @@ class Partido {
       rojas: 0,
     };
 
-    const cargoArbitrajeLocal = hayInasistencia ? 0 : valorPositivo(costoArbitraje);
-    const cargoArbitrajeVisitante = hayInasistencia ? 0 : valorPositivo(costoArbitraje);
-    const cargoTaLocal = valorPositivo(tarjetasLocal.amarillas * costoTarjetaAmarilla);
-    const cargoTaVisitante = valorPositivo(
-      tarjetasVisitante.amarillas * costoTarjetaAmarilla
-    );
-    const cargoTrLocal = valorPositivo(tarjetasLocal.rojas * costoTarjetaRoja);
-    const cargoTrVisitante = valorPositivo(tarjetasVisitante.rojas * costoTarjetaRoja);
+    // En un walkover el ausente recibe la multa por no presentación (igual al
+    // arbitraje) y el equipo presente paga su arbitraje como en cualquier
+    // partido: así lo cobra la liga (12 de 12 walkovers de la Liga
+    // InterEmpresarial, dic-2026). Antes el presente no tenía cargo y su
+    // pago quedaba como saldo a favor.
+    const localAusente = inasistenciaEquipo === "ambos" || inasistenciaEquipo === "local";
+    const visitanteAusente = inasistenciaEquipo === "ambos" || inasistenciaEquipo === "visitante";
+    const cargoArbitrajeLocal = localAusente ? 0 : valorPositivo(costoArbitraje);
+    const cargoArbitrajeVisitante = visitanteAusente ? 0 : valorPositivo(costoArbitraje);
+    // Las tarjetas técnicas (cuerpo técnico, anotadas en mesa) no tienen
+    // jugador pero se cobran igual que las de jugadores.
+    const tecnica = (v) => Math.max(0, Number.parseInt(v, 10) || 0);
+    const amarillasLocal = tarjetasLocal.amarillas + tecnica(opciones?.amarillasTecnicasLocal);
+    const amarillasVisitante = tarjetasVisitante.amarillas + tecnica(opciones?.amarillasTecnicasVisitante);
+    const rojasLocal = tarjetasLocal.rojas + tecnica(opciones?.rojasTecnicasLocal);
+    const rojasVisitante = tarjetasVisitante.rojas + tecnica(opciones?.rojasTecnicasVisitante);
+    const cargoTaLocal = valorPositivo(amarillasLocal * costoTarjetaAmarilla);
+    const cargoTaVisitante = valorPositivo(amarillasVisitante * costoTarjetaAmarilla);
+    const cargoTrLocal = valorPositivo(rojasLocal * costoTarjetaRoja);
+    const cargoTrVisitante = valorPositivo(rojasVisitante * costoTarjetaRoja);
 
     const pagoTaLocalFinal = valorPositivo(montos.pagoTaLocal);
     const pagoTaVisitanteFinal = valorPositivo(montos.pagoTaVisitante);
@@ -4820,23 +4887,23 @@ class Partido {
         tipo_movimiento: "cargo",
         estado: "pendiente",
         equipo_id: equipoLocalId,
-        monto: hayInasistencia ? multaInasistenciaLocal : cargoArbitrajeLocal,
-        concepto: hayInasistencia ? "multa" : "arbitraje",
-        descripcion: hayInasistencia
+        monto: localAusente ? multaInasistenciaLocal : cargoArbitrajeLocal,
+        concepto: localAusente ? "multa" : "arbitraje",
+        descripcion: localAusente
           ? descripcionInasistenciaLocal
           : "Cargo arbitraje por partido",
-        origen_clave: `${keyPrefix}cargo:${hayInasistencia ? `${inasistenciaEquipo}-inasistencia` : "arbitraje"}:local`,
+        origen_clave: `${keyPrefix}cargo:${localAusente ? `${inasistenciaEquipo}-inasistencia` : "arbitraje"}:local`,
       },
       {
         tipo_movimiento: "cargo",
         estado: "pendiente",
         equipo_id: equipoVisitanteId,
-        monto: hayInasistencia ? multaInasistenciaVisitante : cargoArbitrajeVisitante,
-        concepto: hayInasistencia ? "multa" : "arbitraje",
-        descripcion: hayInasistencia
+        monto: visitanteAusente ? multaInasistenciaVisitante : cargoArbitrajeVisitante,
+        concepto: visitanteAusente ? "multa" : "arbitraje",
+        descripcion: visitanteAusente
           ? descripcionInasistenciaVisitante
           : "Cargo arbitraje por partido",
-        origen_clave: `${keyPrefix}cargo:${hayInasistencia ? `${inasistenciaEquipo}-inasistencia` : "arbitraje"}:visitante`,
+        origen_clave: `${keyPrefix}cargo:${visitanteAusente ? `${inasistenciaEquipo}-inasistencia` : "arbitraje"}:visitante`,
       },
       {
         tipo_movimiento: "cargo",
@@ -4945,6 +5012,27 @@ class Partido {
         concepto: "multa",
         descripcion: "Pago tarjetas rojas (planilla de partido)",
         origen_clave: `${keyPrefix}abono:tr:visitante`,
+      },
+      // Mora: el equipo que no se presentó a un partido anterior paga esa
+      // multa en la planilla de su siguiente partido. Va como abono de multa
+      // (no de arbitraje) para que cancele la multa por no presentación.
+      {
+        tipo_movimiento: "abono",
+        estado: "pagado",
+        equipo_id: equipoLocalId,
+        monto: valorPositivo(montos.pagoMoraLocal),
+        concepto: "multa",
+        descripcion: "Pago multa por no presentación (mora, planilla de partido)",
+        origen_clave: `${keyPrefix}abono:mora:local`,
+      },
+      {
+        tipo_movimiento: "abono",
+        estado: "pagado",
+        equipo_id: equipoVisitanteId,
+        monto: valorPositivo(montos.pagoMoraVisitante),
+        concepto: "multa",
+        descripcion: "Pago multa por no presentación (mora, planilla de partido)",
+        origen_clave: `${keyPrefix}abono:mora:visitante`,
       },
     ];
 

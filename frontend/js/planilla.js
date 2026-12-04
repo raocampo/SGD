@@ -38,18 +38,30 @@ const IDS_PAGOS_PLANILLA = [
   "pago-ta-visitante",
   "pago-tr-local",
   "pago-tr-visitante",
+  "pago-mora-local",
+  "pago-mora-visitante",
+  "tec-ta-local",
+  "tec-ta-visitante",
+  "tec-tr-local",
+  "tec-tr-visitante",
 ];
 const IDS_PAGOS_PLANILLA_LOCAL = [
   "pago-local",
   "pago-arbitraje-local",
   "pago-ta-local",
   "pago-tr-local",
+  "pago-mora-local",
+  "tec-ta-local",
+  "tec-tr-local",
 ];
 const IDS_PAGOS_PLANILLA_VISITANTE = [
   "pago-visitante",
   "pago-arbitraje-visitante",
   "pago-ta-visitante",
   "pago-tr-visitante",
+  "pago-mora-visitante",
+  "tec-ta-visitante",
+  "tec-tr-visitante",
 ];
 const INASISTENCIAS_PLANILLA_VALIDAS = new Set(["ninguno", "local", "visitante", "ambos"]);
 const ESTADOS_PLANILLA_CERRADOS = new Set(["finalizado", "no_presentaron_ambos"]);
@@ -1048,7 +1060,7 @@ function obtenerMensajeInasistencia(tipo = "ninguno") {
     case "ambos":
       return "Se registrará una multa equivalente al arbitraje para ambos equipos. El partido no sumará puntos ni goles.";
     default:
-      return "Si hay inasistencia, el sistema bloqueará el registro por jugador, aplicará el resultado automático y generará la multa por arbitraje.";
+      return "Si hay inasistencia, el sistema bloqueará el registro por jugador, aplicará el resultado automático, generará la multa por no presentación al ausente y el cargo de arbitraje al equipo presente.";
   }
 }
 
@@ -3377,6 +3389,18 @@ function cargarCamposBase() {
       : String(aDecimal(plan.pago_arbitraje_visitante, aDecimal(plan.pago_arbitraje, 0)));
   }
   if (inputPagoLocal) inputPagoLocal.value = planillaSinDatos ? "" : String(aDecimal(plan.pago_local, 0));
+  // Mora y tarjetas técnicas: vacío cuando es 0 para no confundir.
+  [
+    ["pago-mora-local", aDecimal(plan.pago_mora_local, 0)],
+    ["pago-mora-visitante", aDecimal(plan.pago_mora_visitante, 0)],
+    ["tec-ta-local", aEntero(plan.amarillas_tecnicas_local, 0)],
+    ["tec-ta-visitante", aEntero(plan.amarillas_tecnicas_visitante, 0)],
+    ["tec-tr-local", aEntero(plan.rojas_tecnicas_local, 0)],
+    ["tec-tr-visitante", aEntero(plan.rojas_tecnicas_visitante, 0)],
+  ].forEach(([id, valor]) => {
+    const input = document.getElementById(id);
+    if (input instanceof HTMLInputElement) input.value = valor > 0 ? String(valor) : "";
+  });
   if (inputPagoVisitante) inputPagoVisitante.value = planillaSinDatos ? "" : String(aDecimal(plan.pago_visitante, 0));
   if (inputObserv) inputObserv.value = plan.observaciones_local || plan.observaciones || "";
   if (inputObservVisitante) inputObservVisitante.value = plan.observaciones_visitante || "";
@@ -4605,6 +4629,15 @@ function recolectarPayloadPlanilla() {
         (bloqueados.visitante ? 0 : leerPagoInput("pago-arbitraje-visitante")),
       pago_local: bloqueados.local ? 0 : leerPagoInput("pago-local"),
       pago_visitante: bloqueados.visitante ? 0 : leerPagoInput("pago-visitante"),
+      pago_mora_local: bloqueados.local ? 0 : leerPagoInput("pago-mora-local"),
+      pago_mora_visitante: bloqueados.visitante ? 0 : leerPagoInput("pago-mora-visitante"),
+    },
+    // Tarjetas al cuerpo técnico anotadas en mesa (sin jugador): solo cobro.
+    tarjetas_tecnicas: {
+      amarillas_local: bloqueados.local ? 0 : leerCantidadTecnicaPlanilla("tec-ta-local"),
+      amarillas_visitante: bloqueados.visitante ? 0 : leerCantidadTecnicaPlanilla("tec-ta-visitante"),
+      rojas_local: bloqueados.local ? 0 : leerCantidadTecnicaPlanilla("tec-tr-local"),
+      rojas_visitante: bloqueados.visitante ? 0 : leerCantidadTecnicaPlanilla("tec-tr-visitante"),
     },
     faltas,
     faltas_local_total: faltas.local_total,
@@ -4625,6 +4658,11 @@ function recolectarPayloadPlanilla() {
     tarjetas,
     cambios: [...recolectarCambiosLado("local"), ...recolectarCambiosLado("visitante")],
   };
+}
+
+function leerCantidadTecnicaPlanilla(id) {
+  const n = Number.parseInt(document.getElementById(id)?.value || "", 10);
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 20) : 0;
 }
 
 function obtenerRegistroBasePlanilla() {
@@ -6647,6 +6685,50 @@ function imprimirVistaPrevia() {
   imprimirPDFPlanilla(true);
 }
 
+// Pagos de la planilla mayores a lo que este partido le cobra al equipo. Ej.
+// (Bimbo, nov-2026): pagó $6 de amarillas sin tarjetas registradas. Cada
+// pago sin su cargo queda como saldo «a favor» y baja el total que debe el
+// equipo. Puede ser válido (deuda anterior), por eso se pide confirmar en vez
+// de bloquear. En un walkover el equipo presente sí paga arbitraje.
+function detectarPagosSinCargoPlanilla(payload) {
+  const p = dataPlanilla?.partido || {};
+  const costoArbitraje = aDecimal(p.costo_arbitraje, 0);
+  const costoTa = aDecimal(p.costo_tarjeta_amarilla, 0);
+  const costoTr = aDecimal(p.costo_tarjeta_roja, 0);
+  const inasistencia = normalizarInasistenciaPlanilla(payload?.inasistencia_equipo);
+  const bloqueados = obtenerLadosBloqueadosPlanilla(inasistencia);
+  const stats = construirIndicesEventos(payload);
+  const pagos = payload?.pagos || {};
+  const tecnicas = payload?.tarjetas_tecnicas || {};
+  const avisos = [];
+
+  [
+    { lado: "local", nombre: p.equipo_local_nombre || equiposPartido.local.nombre || "Local", ta: (stats.totalAmarillasLocal || 0) + aEntero(tecnicas.amarillas_local, 0), tr: (stats.totalRojasLocal || 0) + aEntero(tecnicas.rojas_local, 0) },
+    { lado: "visitante", nombre: p.equipo_visitante_nombre || equiposPartido.visitante.nombre || "Visitante", ta: (stats.totalAmarillasVisitante || 0) + aEntero(tecnicas.amarillas_visitante, 0), tr: (stats.totalRojasVisitante || 0) + aEntero(tecnicas.rojas_visitante, 0) },
+  ].forEach(({ lado, nombre, ta, tr }) => {
+    if (bloqueados[lado]) return;
+    const cargoArbitraje = costoArbitraje;
+    const revisar = [
+      {
+        rubro: "arbitraje",
+        pago: aDecimal(pagos[`pago_arbitraje_${lado}`], 0),
+        cargo: cargoArbitraje,
+        detalle: `arbitraje ${cargoArbitraje.toFixed(2)}`,
+      },
+      { rubro: "tarjetas amarillas", pago: aDecimal(pagos[`pago_ta_${lado}`], 0), cargo: (ta || 0) * costoTa, detalle: `${ta || 0} amarilla(s) registrada(s), incluidas las técnicas` },
+      { rubro: "tarjetas rojas", pago: aDecimal(pagos[`pago_tr_${lado}`], 0), cargo: (tr || 0) * costoTr, detalle: `${tr || 0} roja(s) registrada(s), incluidas las técnicas` },
+    ];
+    revisar.forEach(({ rubro, pago, cargo, detalle }) => {
+      if (pago - cargo > 0.004) {
+        avisos.push(
+          `• ${nombre}: pago de ${rubro} $${pago.toFixed(2)}, pero en este partido se le cobra $${cargo.toFixed(2)} (${detalle}).`
+        );
+      }
+    });
+  });
+  return avisos;
+}
+
 async function guardarPlanilla(e) {
   e.preventDefault();
 
@@ -6660,6 +6742,22 @@ async function guardarPlanilla(e) {
   if (validacionPenales) {
     mostrarNotificacion(validacionPenales, "warning");
     return;
+  }
+  const pagosSinCargo = detectarPagosSinCargoPlanilla(payload);
+  if (pagosSinCargo.length && typeof window.mostrarConfirmacion === "function") {
+    const confirmar = await window.mostrarConfirmacion({
+      titulo: "Pagos mayores a lo cobrado",
+      mensaje:
+        `${pagosSinCargo.join("\n")}\n\n` +
+        "La diferencia quedará como saldo a favor del equipo y bajará el total que debe. " +
+        "¿Falta registrar tarjetas (las técnicas de mesa van en «Amarillas/Rojas técnicas») o el valor está mal? " +
+        "Si un equipo paga la multa de un partido al que no se presentó, anótala en «Multa no presentación (mora)», no en Arbitraje. " +
+        "Si es el pago de una deuda anterior, puedes continuar.",
+      textoConfirmar: "Guardar de todas formas",
+      textoCancelar: "Revisar",
+      tipo: "warning",
+    });
+    if (!confirmar) return;
   }
   const partidoYaFinalizado = estadoPlanillaEsCerrado(dataPlanilla?.partido?.estado);
   if (partidoYaFinalizado) {
