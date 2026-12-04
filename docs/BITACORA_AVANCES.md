@@ -1,3 +1,47 @@
+## 2026-12-04 - Pago de Banco de Loja registrado como cargo: corrección de datos y bloqueo en Finanzas
+
+### Qué pasó
+- Banco de Loja (Liga InterEmpresarial 1era Edición, categoría Abierta) pagó lo que debía y se emitieron tres recibos (`MEGA/LTCOMPETENCIAS/InterEmpresas/recibos`), pero la deuda **subió** en vez de bajar.
+- Los tres se registraron con **Tipo: cargo** (el valor por defecto del formulario):
+
+| Recibo | Tipo | Concepto | Estado | Monto | Método |
+|--------|------|----------|--------|-------|--------|
+| REC-C001-000014 | cargo | multa | pagado | $32,00 | Transferencia |
+| REC-C001-000015 | cargo | multa | pendiente | $64,00 | Transferencia |
+| REC-C001-000016 | cargo | pago | pagado | $128,00 | Transferencia |
+
+- El saldo es `cargos − abonos` (sin anulados) y el **estado de un cargo no lo descuenta**: cada «pago» sumó deuda. Los montos se duplican ($32 → $64 → $128) porque cada intento pagaba el saldo que mostraba el sistema, que crecía. Todo indica que la deuda real era **$32** y que el equipo quedó con $224 de más.
+- No hubo error de cálculo: el formulario permitía guardar combinaciones sin sentido (cargo + concepto «pago», cargo + estado «pagado») e imprimía «Recibo de Pago» aunque fuera un cargo.
+- Mismo defecto en la app móvil: «marcar pagado» (`PUT /api/mobile/v1/finanzas/movimientos/:id/pagar`, `Finanza.marcarMovimientoPagado`) solo cambiaba el estado del cargo y el saldo no bajaba.
+
+### Corrección de datos en producción (la hace el usuario desde Finanzas; sin acceso a producción desde este equipo)
+Finanzas → Registrar Movimiento → Equipo «Banco de Loja» → Movimientos del Equipo:
+1. **Antes de tocar nada**, anotar el saldo de Banco de Loja (Estado de Cuenta) para confirmar que la deuda original era $32.
+2. Recibo **000014** (cargo multa $32): ✏️ Editar → Tipo **Abono / Pago** → Actualizar. Conserva el número de recibo; al reimprimirlo sale como «Recibo de Pago» correcto.
+3. Recibos **000015** y **000016**: 🗑️ Eliminar (quedan anulados, dejan de sumar y se conservan para auditoría).
+4. Comprobar que Banco de Loja queda **al día** (o con el saldo real que tenía menos $32). Si la deuda original no era $32, ajustar el monto del abono 000014 a lo que realmente pagó.
+5. Entregar al equipo la reimpresión del 000014 y descartar los PDF anteriores.
+
+### Cambios en el código
+- **Backend** (`backend/models/Finanza.js`): `validarCoherenciaMovimiento` rechaza (400) un cargo con concepto «pago» y crear un cargo «pagado» o convertir un abono en cargo «pagado». Al editar sí se puede marcar «pagado» un cargo existente (orden administrativo) y anular cualquier movimiento. `statusParaError` respeta `error.statusCode`.
+- **App móvil** (`Finanza.marcarMovimientoPagado`): en una transacción marca el cargo y crea el **abono** por lo que falta de ese rubro (concepto + categoría), con número de recibo y `origen_clave = pago_cargo:<id>`. Si el rubro ya estaba cubierto no crea nada; repetir la llamada no duplica.
+- **Formulario de Finanzas** (`finanzas.html`, `js/finanzas.js`, `css/style.css`):
+  - Tipo sin valor por defecto, con etiquetas «Abono / Pago — el equipo paga (resta deuda)» y «Cargo — el equipo debe (suma deuda)».
+  - Aviso en vivo: qué hace el tipo elegido y «Hoy el equipo debe $X → después de guardar: debe $Y».
+  - Concepto «Pago» pasa el tipo a Abono; con Cargo, «Pago» y el estado «Pagado» quedan deshabilitados.
+  - Un cargo nuevo con método de pago o referencia pide confirmación.
+  - Movimientos del Equipo: resumen Cargos / Abonos / Saldo y botón **Registrar pago** (🤲$) en cargos de rubros con saldo, que deja el formulario como abono del mismo rubro por lo que falta.
+  - El recibo de un cargo se titula «Comprobante de Cargo» (Tipo: «Cargo (valor por pagar)»); solo los abonos salen como «Recibo de Pago».
+- Sin migración.
+
+### Verificación (BD local, datos de prueba borrados al terminar)
+- 17 pruebas de modelo: rechazos 400, saldo tras abono, corrección cargo → abono conservando el N° de recibo, anulación, abono móvil con recibo, sin duplicados y sin abono extra si el rubro ya estaba cubierto.
+- 15 pruebas de interfaz (Brave headless): aviso, tipo vacío, cambios automáticos, opciones deshabilitadas, confirmación sin guardar, botón Registrar pago, sin errores JS. Títulos del recibo por tipo verificados.
+
+### Pendiente
+- **Usuario:** corregir los movimientos de Banco de Loja en producción (pasos de arriba).
+- Revisar en producción si la app móvil dejó otros cargos «pagado» sin abono (saldo inflado). Consulta de solo lectura: cargos `estado = 'pagado'` con `metodo_pago = 'movil'` sin `pago_cargo:<id>`.
+
 ## 2026-11-24 - Cierre del día y pendientes para continuar
 
 ### Estado al cerrar

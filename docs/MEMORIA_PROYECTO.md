@@ -1,8 +1,13 @@
 # Memoria de continuidad LT&C
 
-Actualizada: 2026-11-24, cierre del día (America/Guayaquil).
+Actualizada: 2026-12-04 (America/Guayaquil).
 
-## Último trabajo: videos locales de OBS desde el Panel de Director (24-nov, parte 4)
+## Último trabajo: pago de Banco de Loja registrado como cargo (04-dic)
+
+- Tres recibos (000014 cargo multa $32 pagado, 000015 cargo multa $64 pendiente, 000016 cargo «pago» $128 pagado) subieron la deuda: el saldo es cargos − abonos y el estado del cargo no descuenta. **Pendiente del usuario en producción:** editar 000014 a Abono y eliminar (anular) 000015 y 000016; confirmar que la deuda original era $32.
+- `Finanza.validarCoherenciaMovimiento` (400 para cargo + «pago» y cargo nuevo «pagado»); `marcarMovimientoPagado` (móvil) crea el abono del rubro en una transacción (`origen_clave = pago_cargo:<id>`); formulario sin tipo por defecto, aviso de saldo, botón «Registrar pago» y «Comprobante de Cargo» en el recibo de un cargo. Sin migración.
+
+## Trabajo anterior: videos locales de OBS desde el Panel de Director (24-nov, parte 4)
 
 - `js/obs-control.js` (OBS WebSocket v5) y tarjeta en Publicidad para reproducir, mostrar y ocultar fuentes de OBS con archivos de la portátil, sin subirlos. Probado contra un OBS simulado; **falta probar con OBS real**.
 

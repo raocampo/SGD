@@ -1,3 +1,8 @@
+## 2026-12-04 - Finanzas: pagos registrados como cargo
+
+- Banco de Loja pagó y se registraron tres «cargos» (recibos 000014–000016) que subieron la deuda en $224. El código ahora rechaza cargo + concepto «pago» y cargos nuevos «pagado», el formulario no trae tipo por defecto y avisa el saldo antes/después, «Registrar pago» en cargos con saldo, y un cargo imprime «Comprobante de Cargo». La app móvil, al marcar pagado un cargo, crea su abono.
+- Pendiente del usuario: corregir los tres movimientos en producción (pasos en la primera entrada de la bitácora).
+
 ## 2026-11-24 - Cierre del día
 
 - Publicado hasta `40d2dd5`: Transmisiones rediseñada con Reabrir, Panel de Director con pestañas, anuncios con imágenes y videos (migración 080) y control de videos locales vía OBS WebSocket.
