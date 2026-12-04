@@ -176,8 +176,15 @@ function bindEventosFinanzas() {
     .getElementById("mov-equipo")
     ?.addEventListener("change", () => {
       ajustarCategoriaSegunEquipoMovimiento();
+      actualizarAvisoTipoMovimiento();
       cargarMovimientosEquipoFinanzas();
     });
+
+  ["mov-tipo", "mov-concepto", "mov-estado"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("change", (ev) => actualizarAvisoTipoMovimiento(ev.target.id));
+  });
+  document.getElementById("mov-monto")?.addEventListener("input", () => actualizarAvisoTipoMovimiento());
+  actualizarAvisoTipoMovimiento();
 
   document
     .getElementById("btn-fin-recibo-ultimo")
@@ -575,6 +582,151 @@ function ajustarCategoriaSegunEquipoMovimiento() {
     sincronizarFormularioMovimiento();
     equipoSelect.value = String(equipo.id);
   }
+}
+
+// ─── Cargo vs Abono ─────────────────────────────────────────────────────────
+// El saldo de un equipo es cargos - abonos (sin anulados); el estado de un
+// cargo no lo descuenta. El 04-dic-2026 un pago de Banco de Loja se registró
+// tres veces como «cargo» (con estado pagado y método de pago) y la deuda
+// subió en vez de bajar. Estas ayudas lo hacen visible antes de guardar.
+
+const ESTADOS_CARGO_POR_COBRAR = new Set(["pendiente", "parcial", "vencido"]);
+
+function calcularSaldoMovimientosEquipo(movimientos = [], { excluirId = null, filtro = null } = {}) {
+  let cargos = 0;
+  let abonos = 0;
+  (Array.isArray(movimientos) ? movimientos : []).forEach((m) => {
+    if (String(m.estado || "").toLowerCase() === "anulado") return;
+    if (excluirId && Number(m.id) === Number(excluirId)) return;
+    if (filtro && !filtro(m)) return;
+    const monto = Number(m.monto) || 0;
+    if (m.tipo_movimiento === "cargo") cargos += monto;
+    else if (m.tipo_movimiento === "abono") abonos += monto;
+  });
+  const r = (n) => Math.round(n * 100) / 100;
+  return { cargos: r(cargos), abonos: r(abonos), saldo: r(cargos - abonos) };
+}
+
+function describirSaldoEquipo(saldo) {
+  if (saldo > 0.004) return `debe ${formatoMoneda(saldo)}`;
+  if (saldo < -0.004) return `saldo a favor ${formatoMoneda(-saldo)}`;
+  return "al día";
+}
+
+function obtenerMovimientoEnEdicionId() {
+  const id = Number.parseInt(document.getElementById("mov-id")?.value || "", 10);
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+function actualizarAvisoTipoMovimiento(origenCambio = "") {
+  const tipoSel = document.getElementById("mov-tipo");
+  const conceptoSel = document.getElementById("mov-concepto");
+  const estadoSel = document.getElementById("mov-estado");
+  const aviso = document.getElementById("mov-aviso-saldo");
+  if (!tipoSel || !conceptoSel || !estadoSel) return;
+
+  const enEdicionId = obtenerMovimientoEnEdicionId();
+
+  // Un pago siempre es abono.
+  if (origenCambio === "mov-concepto" && conceptoSel.value === "pago" && tipoSel.value !== "abono") {
+    tipoSel.value = "abono";
+    mostrarNotificacion("Concepto «Pago»: se registra como Abono, que descuenta la deuda del equipo.", "info");
+  }
+  const esCargo = tipoSel.value === "cargo";
+
+  const optPago = conceptoSel.querySelector('option[value="pago"]');
+  if (optPago) optPago.disabled = esCargo;
+  if (origenCambio === "mov-tipo" && esCargo && conceptoSel.value === "pago") {
+    conceptoSel.value = "otro";
+    mostrarNotificacion("Un cargo no puede tener concepto «Pago». Si el equipo está pagando, usa Abono / Pago.", "warning");
+  }
+
+  // Crear un cargo «pagado» no descuenta nada; solo se permite marcar
+  // pagado un cargo que ya existía (orden administrativo, al editar).
+  const optPagado = estadoSel.querySelector('option[value="pagado"]');
+  const permiteCargoPagado = Boolean(enEdicionId) && tipoSel.dataset.tipoOriginal === "cargo";
+  if (optPagado) optPagado.disabled = esCargo && !permiteCargoPagado;
+  if (optPagado?.disabled && estadoSel.value === "pagado") estadoSel.value = "";
+
+  if (!aviso) return;
+  aviso.hidden = false;
+  if (!tipoSel.value) {
+    aviso.className = "fin-mov-aviso-saldo";
+    aviso.innerHTML =
+      "Elige el <strong>Tipo</strong>: <strong>Abono / Pago</strong> si el equipo está pagando; " +
+      "<strong>Cargo</strong> si se le cobra algo nuevo (multa, inscripción, arbitraje).";
+    return;
+  }
+
+  let detalleSaldo = "";
+  const equipoId = Number.parseInt(document.getElementById("mov-equipo")?.value || "", 10);
+  const datos = finanzasState.ultimoMovimientosEquipo;
+  if (Number.isFinite(equipoId) && Number(datos?.equipo_id) === equipoId) {
+    const { saldo } = calcularSaldoMovimientosEquipo(datos.movimientos, { excluirId: enEdicionId });
+    const monto = Number.parseFloat(document.getElementById("mov-monto")?.value || "") || 0;
+    const despues = esCargo ? saldo + monto : saldo - monto;
+    detalleSaldo = ` Hoy el equipo <strong>${describirSaldoEquipo(saldo)}</strong>`;
+    if (monto > 0) detalleSaldo += ` → después de guardar: <strong>${describirSaldoEquipo(despues)}</strong>`;
+    detalleSaldo += ".";
+    if (!esCargo && monto > 0 && despues < -0.004) {
+      detalleSaldo += "<br>Atención: el abono supera lo que debe el equipo; quedará saldo a favor.";
+    }
+  }
+
+  aviso.className = `fin-mov-aviso-saldo ${esCargo ? "es-cargo" : "es-abono"}`;
+  aviso.innerHTML = esCargo
+    ? `<strong>Cargo:</strong> aumenta lo que debe el equipo. No lo uses para registrar un pago.${detalleSaldo}`
+    : `<strong>Abono / Pago:</strong> descuenta lo que debe el equipo y emite el recibo de pago.${detalleSaldo}`;
+}
+
+// «Pagar» desde Movimientos del Equipo: deja el formulario listo como abono
+// del mismo rubro, por lo que falta pagar de él.
+function prepararPagoDeCargoFinanzas(movimientoId) {
+  const movimientos = finanzasState.ultimoMovimientosEquipo?.movimientos || [];
+  const cargo = movimientos.find((m) => Number(m.id) === Number(movimientoId));
+  if (!cargo || cargo.tipo_movimiento !== "cargo") {
+    mostrarNotificacion("No se encontró el cargo para registrar su pago", "warning");
+    return;
+  }
+
+  const { saldo: saldoRubro } = calcularSaldoMovimientosEquipo(movimientos, {
+    filtro: (m) =>
+      m.concepto === cargo.concepto && String(m.evento_id || "") === String(cargo.evento_id || ""),
+  });
+  if (saldoRubro <= 0) {
+    mostrarNotificacion(
+      `El rubro «${cargo.concepto}» de este equipo ya está cubierto por abonos (saldo ${formatoMoneda(saldoRubro)}).`,
+      "info"
+    );
+    return;
+  }
+
+  cancelarEdicionMovimientoFinanzas();
+  document.getElementById("mov-campeonato").value = String(cargo.campeonato_id || "");
+  sincronizarFormularioMovimiento();
+  document.getElementById("mov-evento").value = String(cargo.evento_id || "");
+  sincronizarFormularioMovimiento();
+  const equipoSelect = document.getElementById("mov-equipo");
+  if (![...equipoSelect.options].some((o) => o.value === String(cargo.equipo_id))) {
+    const op = document.createElement("option");
+    op.value = String(cargo.equipo_id || "");
+    op.textContent = cargo.equipo_nombre || "Equipo";
+    equipoSelect.appendChild(op);
+  }
+  equipoSelect.value = String(cargo.equipo_id || "");
+
+  document.getElementById("mov-tipo").value = "abono";
+  document.getElementById("mov-concepto").value = cargo.concepto || "otro";
+  document.getElementById("mov-monto").value = Math.min(Number(cargo.monto) || 0, saldoRubro).toFixed(2);
+  document.getElementById("mov-estado").value = "";
+  document.getElementById("mov-fecha").value = new Date().toLocaleDateString("en-CA");
+  document.getElementById("mov-descripcion").value =
+    `Pago de ${cargo.concepto}${cargo.descripcion ? ` — ${cargo.descripcion}` : ""}`;
+  actualizarAvisoTipoMovimiento();
+
+  actualizarPestanasFinanzas("fin-tab-movimiento");
+  document.getElementById("fin-card-movimiento")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  document.getElementById("mov-metodo")?.focus();
 }
 
 // Filtro dedicado de la pestaña "Estado de Cuenta": independiente del
@@ -1366,6 +1518,24 @@ async function guardarMovimientoFinanzas(e) {
     mostrarNotificacion("Selecciona campeonato y equipo", "warning");
     return;
   }
+  if (!payload.tipo_movimiento) {
+    mostrarNotificacion("Elige el tipo: Abono / Pago si el equipo paga, Cargo si se le cobra algo", "warning");
+    return;
+  }
+  // Un método de pago o una referencia en un cargo casi siempre es un pago
+  // mal registrado: como cargo aumentaría la deuda.
+  if (
+    !esEdicion &&
+    payload.tipo_movimiento === "cargo" &&
+    (payload.metodo_pago.trim() || payload.referencia.trim()) &&
+    !confirm(
+      "Estás registrando un CARGO con método de pago o referencia.\n\n" +
+        "Un cargo AUMENTA lo que debe el equipo. Si el equipo está pagando, cancela y elige «Abono / Pago».\n\n" +
+        "¿Registrar de todas formas como cargo?"
+    )
+  ) {
+    return;
+  }
 
   const contexto = capturarContextoFormularioMovimiento(payload);
   const equipoIdGuardado = Number.parseInt(payload.equipo_id, 10);
@@ -1399,6 +1569,7 @@ async function guardarMovimientoFinanzas(e) {
 
       document.getElementById("fin-form-movimiento")?.reset();
       sincronizarFormularioMovimiento();
+      actualizarAvisoTipoMovimiento();
       await Promise.all([
         buscarMovimientosFinanzas(),
         cargarMorosidadFinanzas(),
@@ -1443,9 +1614,11 @@ function editarMovimientoFinanzas(movimientoId) {
     }
     equipoSelect.value = movimiento.equipo_id || "";
     sincronizarFormularioMovimiento();
+    actualizarAvisoTipoMovimiento();
   }, 100);
 
-  document.getElementById("mov-tipo").value = movimiento.tipo_movimiento || "cargo";
+  document.getElementById("mov-tipo").dataset.tipoOriginal = movimiento.tipo_movimiento || "";
+  document.getElementById("mov-tipo").value = movimiento.tipo_movimiento || "";
   document.getElementById("mov-concepto").value = movimiento.concepto || "otro";
   document.getElementById("mov-monto").value = movimiento.monto || "";
   document.getElementById("mov-estado").value = movimiento.estado || "";
@@ -1454,6 +1627,9 @@ function editarMovimientoFinanzas(movimientoId) {
   document.getElementById("mov-metodo").value = movimiento.metodo_pago || "";
   document.getElementById("mov-referencia").value = movimiento.referencia || "";
   document.getElementById("mov-descripcion").value = movimiento.descripcion || "";
+  // Sin origen de cambio: muestra el aviso sin corregir valores guardados
+  // (p. ej. un cargo viejo con concepto «pago», que se debe pasar a Abono).
+  actualizarAvisoTipoMovimiento();
 
   document.getElementById("fin-form-movimiento-titulo").textContent = `Editar Movimiento #${movimiento.id}`;
   document.getElementById("btn-fin-guardar-movimiento").innerHTML =
@@ -1467,9 +1643,11 @@ function editarMovimientoFinanzas(movimientoId) {
 function cancelarEdicionMovimientoFinanzas() {
   document.getElementById("fin-form-movimiento")?.reset();
   document.getElementById("mov-id").value = "";
+  delete document.getElementById("mov-tipo").dataset.tipoOriginal;
   document.getElementById("mov-campeonato").disabled = false;
   document.getElementById("mov-equipo").disabled = false;
   sincronizarFormularioMovimiento();
+  actualizarAvisoTipoMovimiento();
   document.getElementById("fin-form-movimiento-titulo").textContent = "Registrar Movimiento";
   document.getElementById("btn-fin-guardar-movimiento").innerHTML =
     '<i class="fas fa-plus"></i> Guardar movimiento';
@@ -1559,11 +1737,13 @@ async function cargarMovimientosEquipoFinanzas(equipoIdOverride) {
   if (cont) cont.innerHTML = renderCargando("Cargando movimientos del equipo...");
 
   try {
-    const resp = await FinanzasAPI.listarMovimientos({ equipo_id: equipoId, limit: 100 });
+    // Límite alto: el saldo del aviso y del resumen se calcula con esta lista.
+    const resp = await FinanzasAPI.listarMovimientos({ equipo_id: equipoId, limit: 1000 });
     const movimientos = resp.movimientos || [];
     const equipoNombre = movimientos[0]?.equipo_nombre || obtenerTextoSeleccion("mov-equipo", "");
     finanzasState.ultimoMovimientosEquipo = { equipo_id: equipoId, equipo_nombre: equipoNombre, movimientos };
     renderMovimientosEquipoFinanzas(movimientos, equipoNombre);
+    actualizarAvisoTipoMovimiento();
   } catch (error) {
     console.error(error);
     finanzasState.ultimoMovimientosEquipo = { equipo_id: equipoId, equipo_nombre: "", movimientos: [] };
@@ -1584,9 +1764,27 @@ function renderMovimientosEquipoFinanzas(movimientos = [], equipoNombre = "") {
     return;
   }
 
+  // «Pagar» solo donde el rubro (concepto + categoría) aún tiene saldo: los
+  // cargos de planilla quedan «pendiente» aunque su abono ya exista.
+  const puedePagar = !finanzasState.esTecnico;
+  const claveRubro = (m) => `${m.concepto || ""}|${m.evento_id || ""}`;
+  const saldosRubro = new Map();
+  movimientos.forEach((m) => {
+    const k = claveRubro(m);
+    if (saldosRubro.has(k)) return;
+    saldosRubro.set(
+      k,
+      calcularSaldoMovimientosEquipo(movimientos, { filtro: (x) => claveRubro(x) === k }).saldo
+    );
+  });
   const rows = movimientos
     .map((m) => {
       const anulado = String(m.estado || "").toLowerCase() === "anulado";
+      const porCobrar =
+        puedePagar &&
+        m.tipo_movimiento === "cargo" &&
+        ESTADOS_CARGO_POR_COBRAR.has(String(m.estado || "").toLowerCase()) &&
+        (saldosRubro.get(claveRubro(m)) || 0) > 0.004;
       return `
         <tr${anulado ? ' class="fin-mov-fila-anulado"' : ""}>
           <td class="fin-col-fecha">${escaparHtml(formatearFechaFinanzas(m.fecha_movimiento))}</td>
@@ -1597,6 +1795,13 @@ function renderMovimientosEquipoFinanzas(movimientos = [], equipoNombre = "") {
           <td>${escaparHtml(m.estado || "-")}</td>
           <td class="fin-col-no-tachar">
             <div class="fin-mov-acciones">
+              ${
+                porCobrar
+                  ? `<button type="button" class="fin-mov-accion-btn fin-mov-accion-pagar" data-pagar-mov-id="${m.id}" title="Registrar pago (abono) de este cargo">
+                       <i class="fas fa-hand-holding-dollar"></i>
+                     </button>`
+                  : ""
+              }
               <button type="button" class="fin-mov-accion-btn" data-ver-mov-id="${m.id}" title="Visualizar">
                 <i class="fas fa-eye"></i>
               </button>
@@ -1624,7 +1829,16 @@ function renderMovimientosEquipoFinanzas(movimientos = [], equipoNombre = "") {
     })
     .join("");
 
+  const resumen = calcularSaldoMovimientosEquipo(movimientos);
+  const claseSaldo = resumen.saldo > 0.004 ? "fin-saldo-deuda" : "fin-saldo-ok";
+  const textoSaldo = describirSaldoEquipo(resumen.saldo);
+
   cont.innerHTML = `
+    <div class="fin-mov-saldo-equipo">
+      <span>Cargos: <strong>${formatoMoneda(resumen.cargos)}</strong></span>
+      <span>Abonos: <strong>${formatoMoneda(resumen.abonos)}</strong></span>
+      <span>Saldo: <span class="${claseSaldo}">${escaparHtml(textoSaldo)}</span></span>
+    </div>
     <table class="tabla-estadistica tabla-estadistica-compacta">
       <thead>
         <tr>
@@ -1645,6 +1859,12 @@ function renderMovimientosEquipoFinanzas(movimientos = [], equipoNombre = "") {
     btn.addEventListener("click", () => {
       const id = Number.parseInt(btn.getAttribute("data-recibo-mov-id"), 10);
       reimprimirReciboMovimiento(id);
+    });
+  });
+  cont.querySelectorAll("[data-pagar-mov-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number.parseInt(btn.getAttribute("data-pagar-mov-id"), 10);
+      prepararPagoDeCargoFinanzas(id);
     });
   });
   cont.querySelectorAll("[data-ver-mov-id]").forEach((btn) => {
@@ -1945,10 +2165,15 @@ async function emitirReciboMovimiento(recibo, autoPrint = true) {
     campeonato?.creador_usuario_id
   );
 
+  // Solo un abono es un pago recibido; un cargo es lo que el equipo debe.
+  const esAbono = String(recibo.tipo_movimiento || "").toLowerCase() === "abono";
+  const tituloRecibo = esAbono ? "Recibo de Pago" : "Comprobante de Cargo";
+  const tipoTexto = esAbono ? "Abono (pago recibido)" : "Cargo (valor por pagar)";
+
   const html = `
     <div class="fin-report-wrap fin-report-wrap-recibo">
       <div class="fin-report-header">
-        <h1>Recibo de Pago</h1>
+        <h1>${tituloRecibo}</h1>
       </div>
       <div class="fin-report-meta">
         <div><strong>N° recibo:</strong> ${escaparHtml(recibo.numero_recibo)}</div>
@@ -1959,7 +2184,7 @@ async function emitirReciboMovimiento(recibo, autoPrint = true) {
         <div><strong>Categoría:</strong> ${escaparHtml(recibo.evento_nombre || "Sin categoría")}</div>
         <div><strong>Equipo:</strong> ${escaparHtml(recibo.equipo_nombre)}</div>
         <div><strong>Fecha mov.:</strong> ${escaparHtml(formatearFechaFinanzas(recibo.fecha_movimiento))}</div>
-        <div><strong>Tipo:</strong> ${escaparHtml(recibo.tipo_movimiento)}</div>
+        <div><strong>Tipo:</strong> ${escaparHtml(tipoTexto)}</div>
         <div><strong>Concepto:</strong> ${escaparHtml(recibo.concepto)}</div>
         <div><strong>Estado:</strong> ${escaparHtml(recibo.estado)}</div>
         <div><strong>Monto:</strong> <span class="fin-report-amount">${formatoMoneda(recibo.monto)}</span></div>
@@ -1983,7 +2208,7 @@ async function emitirReciboMovimiento(recibo, autoPrint = true) {
 
   await abrirVentanaReporteFinanzas({
     membreteHtml: renderMembreteReporte(campeonato, recibo.campeonato_nombre),
-    tituloVentana: "Recibo de Pago",
+    tituloVentana: tituloRecibo,
     cuerpoHtml: html,
     autoPrint,
   });

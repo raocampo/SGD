@@ -6948,6 +6948,53 @@ body.page-finanzas {
   text-decoration: none;
 }
 
+/* Aviso de saldo antes de guardar un movimiento: deja ver si el movimiento
+   suma o resta a lo que debe el equipo. */
+.page-finanzas .fin-mov-aviso-saldo {
+  margin: 0.75rem 0 0.25rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.page-finanzas .fin-mov-aviso-saldo.es-cargo {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+.page-finanzas .fin-mov-aviso-saldo.es-abono {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #14532d;
+}
+
+.page-finanzas .fin-mov-saldo-equipo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.92rem;
+}
+
+.page-finanzas .fin-mov-saldo-equipo .fin-saldo-deuda {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.page-finanzas .fin-mov-saldo-equipo .fin-saldo-ok {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.page-finanzas .fin-mov-accion-btn.fin-mov-accion-pagar {
+  color: #15803d;
+}
+
 .page-finanzas .fin-modal-ver-cuerpo {
   display: grid;
   grid-template-columns: minmax(140px, 1fr) 2fr;

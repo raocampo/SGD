@@ -13,6 +13,7 @@ const {
 const { ACCIONES, registrar: registrarAuditoria, extraerIp } = require("../services/auditoria");
 
 function statusParaError(error) {
+  if (Number.isInteger(error?.statusCode)) return error.statusCode;
   const msg = String(error?.message || "").toLowerCase();
   if (
     msg.includes("invalido") ||

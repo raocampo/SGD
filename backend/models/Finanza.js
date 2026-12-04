@@ -176,6 +176,32 @@ class Finanza {
     return valor;
   }
 
+  // El saldo de un equipo es cargos - abonos (sin anulados): el estado de un
+  // cargo no lo descuenta. Un pago registrado como cargo SUMA a la deuda en
+  // vez de restarla (caso Banco de Loja, 04-dic-2026), así que se rechazan
+  // las combinaciones que solo tienen sentido como abono.
+  static validarCoherenciaMovimiento({ tipo, concepto, estado }, { esCreacion = true, tipoAnterior = null } = {}) {
+    if (estado === "anulado" || tipo !== "cargo") return;
+    const error = (mensaje) => {
+      const e = new Error(mensaje);
+      e.statusCode = 400;
+      return e;
+    };
+    if (concepto === "pago") {
+      throw error(
+        "Un pago debe registrarse como Abono: como Cargo aumentaría la deuda del equipo en vez de descontarla."
+      );
+    }
+    // Al editar se permite marcar «pagado» un cargo ya existente (orden
+    // administrativo), pero no crear uno así ni convertir un abono en cargo
+    // pagado: en ambos casos el saldo no bajaría.
+    if (estado === "pagado" && (esCreacion || tipoAnterior !== "cargo")) {
+      throw error(
+        "Un cargo marcado «pagado» no descuenta la deuda. Para registrar lo que el equipo pagó use Tipo Abono."
+      );
+    }
+  }
+
   static parseNumeroPositivo(valor, campo) {
     const num = Number.parseFloat(valor);
     if (!Number.isFinite(num) || num <= 0) {
@@ -471,6 +497,7 @@ class Finanza {
         : this.parseEntero(data.partido_id, "partido_id");
 
     const estado = this.normalizarEstado(data.estado, tipo_movimiento);
+    this.validarCoherenciaMovimiento({ tipo: tipo_movimiento, concepto, estado }, { esCreacion: true });
     const fecha_movimiento = this.parseFecha(data.fecha_movimiento, "fecha_movimiento");
     const fecha_vencimiento = this.parseFecha(data.fecha_vencimiento, "fecha_vencimiento");
     const descripcion = (data.descripcion || "").toString().trim() || null;
@@ -478,7 +505,7 @@ class Finanza {
     const referencia = (data.referencia || "").toString().trim() || null;
     const origen = ((data.origen || "manual").toString().trim() || "manual").slice(0, 20);
     const origen_clave = (data.origen_clave || "").toString().trim() || null;
-    const generarRecibo = origen === "manual";
+    const generarRecibo = origen === "manual" || data.generar_recibo === true;
 
     if (evento_id) {
       const ev = await client.query(
@@ -570,6 +597,10 @@ class Finanza {
     const estado = this.normalizarEstado(
       data.estado === undefined ? actual.estado : data.estado,
       tipo_movimiento
+    );
+    this.validarCoherenciaMovimiento(
+      { tipo: tipo_movimiento, concepto, estado },
+      { esCreacion: false, tipoAnterior: actual.tipo_movimiento }
     );
     const fecha_movimiento =
       data.fecha_movimiento === undefined
@@ -1404,34 +1435,104 @@ class Finanza {
     return { campeonato_id: campeonatoId, categorias, total, cargos_no_inscritos };
   }
 
-  static async marcarMovimientoPagado(movimiento_id, data = {}, client = pool) {
-    await this.asegurarEsquema(client);
+  // Marcar «pagado» un cargo (app móvil) también registra el abono por lo
+  // que aún se debe de ese rubro: el saldo es cargos - abonos, así que solo
+  // cambiar el estado del cargo no descontaba nada. Si el rubro ya estaba
+  // cubierto por abonos anteriores, no se crea otro (evita cobrar dos veces).
+  static async marcarMovimientoPagado(movimiento_id, data = {}, clienteExterno = null) {
+    await this.asegurarEsquema();
 
     const id = this.parseEntero(movimiento_id, "movimiento_id");
-    const estado = "pagado";
     const metodoPago = (data.metodo_pago || "movil").toString().trim() || "movil";
     const referencia = (data.referencia || "").toString().trim() || null;
     const fechaMovimiento = this.parseFecha(data.fecha_movimiento, "fecha_movimiento") || null;
 
-    const r = await client.query(
-      `
-        UPDATE finanzas_movimientos
-        SET estado = $1,
-            metodo_pago = $2,
-            referencia = COALESCE($3, referencia),
-            fecha_movimiento = COALESCE($4::date, fecha_movimiento),
-            updated_at = CURRENT_TIMESTAMP
-        WHERE id = $5
-        RETURNING *
-      `,
-      [estado, metodoPago, referencia, fechaMovimiento, id]
-    );
+    const client = clienteExterno || (await pool.connect());
+    const transaccionPropia = !clienteExterno;
+    try {
+      if (transaccionPropia) await client.query("BEGIN");
 
-    if (!r.rows.length) {
-      throw new Error("Movimiento no encontrado");
+      const actualR = await client.query(
+        "SELECT * FROM finanzas_movimientos WHERE id = $1 FOR UPDATE",
+        [id]
+      );
+      const actual = actualR.rows[0];
+      if (!actual) throw new Error("Movimiento no encontrado");
+      if (actual.estado === "anulado") {
+        const e = new Error("El movimiento está anulado: no se puede marcar pagado");
+        e.statusCode = 400;
+        throw e;
+      }
+      const esCargo = actual.tipo_movimiento === "cargo";
+      if (esCargo && actual.estado === "pagado") {
+        if (transaccionPropia) await client.query("COMMIT");
+        return { ...actual, abono: null };
+      }
+
+      const r = await client.query(
+        `
+          UPDATE finanzas_movimientos
+          SET estado = 'pagado',
+              metodo_pago = $1,
+              referencia = COALESCE($2, referencia),
+              fecha_movimiento = COALESCE($3::date, fecha_movimiento),
+              updated_at = CURRENT_TIMESTAMP
+          WHERE id = $4
+          RETURNING *
+        `,
+        [metodoPago, referencia, esCargo ? null : fechaMovimiento, id]
+      );
+
+      let abono = null;
+      if (esCargo) {
+        const saldoR = await client.query(
+          `
+            SELECT
+              COALESCE(SUM(CASE WHEN tipo_movimiento = 'cargo' THEN monto ELSE 0 END), 0)
+              - COALESCE(SUM(CASE WHEN tipo_movimiento = 'abono' THEN monto ELSE 0 END), 0) AS saldo
+            FROM finanzas_movimientos
+            WHERE campeonato_id = $1
+              AND equipo_id = $2
+              AND concepto = $3
+              AND evento_id IS NOT DISTINCT FROM $4
+              AND estado <> 'anulado'
+          `,
+          [actual.campeonato_id, actual.equipo_id, actual.concepto, actual.evento_id]
+        );
+        const saldoRubro = Number(saldoR.rows[0]?.saldo || 0);
+        const montoAbono = Number(Math.min(Number(actual.monto), saldoRubro).toFixed(2));
+        if (montoAbono > 0) {
+          abono = await this.crearMovimiento(
+            {
+              campeonato_id: actual.campeonato_id,
+              evento_id: actual.evento_id,
+              equipo_id: actual.equipo_id,
+              partido_id: actual.partido_id,
+              tipo_movimiento: "abono",
+              concepto: actual.concepto,
+              monto: montoAbono,
+              estado: "pagado",
+              fecha_movimiento: fechaMovimiento,
+              metodo_pago: metodoPago,
+              referencia,
+              descripcion: `Pago del cargo #${actual.id}${actual.descripcion ? ` (${actual.descripcion})` : ""}`,
+              origen: "movil",
+              origen_clave: `pago_cargo:${actual.id}`,
+              generar_recibo: true,
+            },
+            client
+          );
+        }
+      }
+
+      if (transaccionPropia) await client.query("COMMIT");
+      return { ...r.rows[0], abono };
+    } catch (error) {
+      if (transaccionPropia) await client.query("ROLLBACK").catch(() => {});
+      throw error;
+    } finally {
+      if (transaccionPropia) client.release();
     }
-
-    return r.rows[0];
   }
 
   // ─── Gastos operativos ───────────────────────────────────────────────────
