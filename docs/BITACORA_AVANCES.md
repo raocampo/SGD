@@ -1,3 +1,44 @@
+## 2026-12-04 - Cierre del día y pendientes para continuar
+
+### Estado al cerrar
+- `main` = `origin/main` en `8085a82` + este cierre documental. Desplegado en Railway y verificado en producción (solo lectura): migración **`081_planilla_tecnicas_mora_arbitraje_walkover.sql`** aplicada (22:49 UTC), 6 columnas nuevas en `partido_planillas` y los **12 cargos** de arbitraje de los walkovers de la Liga InterEmpresarial creados.
+- Sin cambios locales; servidor local detenido; BD local sin datos de prueba (las pruebas de finanzas corrieron en transacciones revertidas). En este equipo hay un stash `local-identico-a-remoto-2026-12-04` (copia idéntica al remoto, se puede borrar).
+- Acceso a producción: `DATABASE_PUBLIC_URL` de `.env.local` funciona de nuevo (la URL vencida del 21-oct quedó resuelta). Usarla **solo en transacciones READ ONLY**; los cambios de datos van por la app o por migración.
+- Preferencia nueva del usuario: **al terminar cada tarea, commit y push a `main`** sin preguntar.
+
+### Lo realizado hoy (detalle en las dos entradas inferiores del 04-dic)
+1. **Pagos registrados como cargo** (`9962428`): Banco de Loja pagó y se registraron 3 cargos (recibos 000014–000016) que subieron su deuda. Validación en backend (400 para cargo + «pago» y cargo nuevo «pagado»), formulario sin tipo por defecto con aviso de saldo, botón «Registrar pago», «Comprobante de Cargo» en el recibo de un cargo, y la app móvil crea el abono al marcar pagado un cargo. **Datos ya corregidos por el usuario:** 000014 es abono de $32 y 000015/000016 están anulados; Banco de Loja tiene saldo $0.
+2. **Bimbo «debe $39»** (`c491ac5`, migración 081): el Total descontaba saldos a favor que la tabla mostraba como «Debe $0,00». Ahora:
+   - El Resumen por Equipo muestra «A favor».
+   - En walkover el presente paga arbitraje (regla global, decisión del usuario).
+   - La planilla tiene «Multa no presentación (mora)» y «Amarillas/Rojas técnicas».
+   - Antes de guardar, la planilla avisa de los pagos mayores a lo cobrado.
+
+### Pendientes (por prioridad)
+
+**A. Datos que corrige el usuario en la app (producción)**
+1. **Bimbo**: en la planilla **FORED vs Bimbo (14-nov, partido 6820)**, poner **Amarillas técnicas = 3** en Bimbo y guardar (con motivo de edición). Hoy debe $54 y debe quedar en **$60** (solo inscripción).
+2. **Moras anotadas como arbitraje**: CONSTRUGRID, FORED y MEGA SANTIAGO tienen **$15 de arbitraje a favor** y su multa por no presentación pendiente. En la planilla donde pagaron, pasar $15 de «Arbitraje» a «Multa no presentación (mora)». MEGA SANTIAGO pagó $22 de arbitraje en el 6778 (FACES vs MEGA SANTIAGO, 14-nov).
+3. **Amarillas a favor pequeñas**, probablemente técnicas sin registrar: CICAL $4, VELOCITY $7, INDUGLAS $2, INDULOJA $2, IASA $1, MOTRICENTRO KIA $1. Revisar sus planillas y anotar las técnicas.
+4. **Tesalia CBC** pagó $9,65 de arbitraje en su walkover (6812): ahora debe $5,35. Confirmar si es correcto.
+5. Entregar a Banco de Loja la reimpresión del recibo 000014 («Recibo de Pago», abono) y descartar los PDF anteriores.
+
+**B. Probar en producción (usuario)**
+1. Finanzas → Registrar Movimiento: tipo sin valor por defecto, aviso «Hoy el equipo debe… → después de guardar…», botón «Registrar pago» en Movimientos del Equipo.
+2. Planilla: campos nuevos de mora y técnicas; el aviso «Pagos mayores a lo cobrado» al guardar.
+3. Resumen por Equipo e impresión: «A favor» en azul y nota explicativa.
+
+**C. Para revisar con el usuario**
+1. **Walkover en otros campeonatos**: la regla «el presente paga arbitraje» ya es global. En Copa Velocity Máster (34 walkovers) y el Barrial (17) el presente nunca pagó, y en Copa Ciudad de Loja solo 18 de 46 veces. Si se vuelve a guardar una planilla vieja de esos campeonatos, aparecerá un cargo de arbitraje nuevo. Confirmar si conviene una opción por campeonato.
+2. App móvil: revisar si «marcar pagado» dejó cargos «pagado» sin abono antes del fix (saldo inflado). Son cargos con `metodo_pago = 'movil'` y estado pagado sin `pago_cargo:<id>`.
+3. Planilla impresa/PDF/XLSX: las tarjetas técnicas todavía no se muestran (solo cuentan para el cobro). Decidir si se imprimen.
+4. Pendientes anteriores sin cambios: pruebas del módulo de transmisiones con OBS real (lista del cierre del 24-nov), proveedor de correo, credenciales PayPhone/PayPal.
+
+### Notas técnicas para retomar
+- Consultas a producción: script de solo lectura que carga `.env.local`, abre `BEGIN TRANSACTION READ ONLY` y termina con `ROLLBACK` (se guardaba en el scratchpad, que se borra; rehacerlo con `backend/node_modules/pg`).
+- QA en navegador: `puppeteer-core@23` y Brave headless en el scratchpad; token local firmado con `signAccessToken` de `services/sessionService` (el secreto JWT local es el valor por defecto) y guardado en `localStorage` (`sgd_auth_token`, `sgd_auth_user`, `sgd_auth_last_activity_at`).
+- Las pruebas de planilla vía API que borran filas para restaurar el partido las bloquea la verificación de seguridad de Claude Code. Probar los modelos dentro de transacciones con ROLLBACK.
+
 ## 2026-12-04 (parte 2) - Bimbo «debe $39» con $60 de inscripción: saldos a favor, walkover, tarjetas técnicas y mora
 
 ### Qué pasaba

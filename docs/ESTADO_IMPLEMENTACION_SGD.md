@@ -1,3 +1,8 @@
+## 2026-12-04 - Cierre del día
+
+- Publicado y desplegado hasta `8085a82` (migración 081 aplicada en producción): pagos como cargo bloqueados, «A favor» en el Resumen por Equipo, arbitraje del presente en walkover, tarjetas técnicas y mora en la planilla.
+- Pendientes: correcciones de datos del usuario (Bimbo técnicas, moras como arbitraje de CONSTRUGRID/FORED/MEGA SANTIAGO) y decidir el walkover en otros campeonatos. Lista completa en la primera entrada de la bitácora.
+
 ## 2026-12-04 (parte 2) - Saldos a favor, walkover, tarjetas técnicas y mora
 
 - Resumen por Equipo muestra «A favor» por rubro. Planilla con «Multa no presentación (mora)» y «Amarillas/Rojas técnicas». En walkover el presente paga arbitraje (todos los campeonatos). Migración 081 con 12 cargos faltantes de la Liga InterEmpresarial. Pendientes del usuario en la primera entrada de la bitácora.

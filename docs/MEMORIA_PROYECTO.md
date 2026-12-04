@@ -1,6 +1,6 @@
 # Memoria de continuidad LT&C
 
-Actualizada: 2026-12-04 (America/Guayaquil).
+Actualizada: 2026-12-04, cierre del día (America/Guayaquil).
 
 ## Último trabajo: saldos a favor, walkover, tarjetas técnicas y mora (04-dic, parte 2)
 
@@ -58,13 +58,14 @@ Actualizada: 2026-12-04 (America/Guayaquil).
 
 - Finanzas → Resumen Ejecutivo: tarjeta «Inscripción y premios por categoría» (`Finanza.obtenerInscripcionPorCategoria`, `GET /api/finanzas/inscripcion-por-categoria`). Totales iguales a la fila «Inscripción» de Utilidad por Rubro; montos sin categoría en fila aparte. Sin migración. «Equipos» cuenta los inscritos (`evento_equipos`); los cargos de inscripción a equipos no inscritos se muestran en un aviso (caso Liga InterEmpresarial: 29 vs 28). Pendiente: revisar en producción el equipo del aviso y su origen.
 
-## Para retomar (25-nov)
+## Para retomar (05-dic)
 
-- `main` = `origin/main` en `40d2dd5` + cierre documental del 24-nov. En otro equipo: `git fetch origin`; si `git diff --stat origin/main` sale vacío, `git reset origin/main`.
-- Migración nueva: `080_transmision_anuncios.sql` (la aplica el `prestart`; también la aseguran los modelos).
-- **Primero:** que el usuario pruebe en producción el módulo de transmisiones de hoy: página de Transmisiones (Reabrir / Panel de Director de ILELSA vs INDUGLAS), Panel de Director (envío automático, vista previa), anuncios con video subidos y control de videos locales vía OBS WebSocket con OBS real.
-- Luego, pendientes previos: PROAUTO (Femenino) en Finanzas, manual y «Partidos en vivo», URL de producción vencida (consultas solo de lectura).
-- Lista completa y priorizada: **primera entrada** de `docs/BITACORA_AVANCES.md` (cierre del 24-nov).
+- `main` = `origin/main` en `8085a82` + cierre documental del 04-dic. Desplegado; migración `081` aplicada en producción (verificado). En otro equipo: `git fetch origin`; si `git diff --stat origin/main` sale vacío, `git reset origin/main`.
+- Al terminar cada tarea: **commit y push a `main`** sin preguntar (preferencia del usuario).
+- Producción accesible con `DATABASE_PUBLIC_URL` de `.env.local`, **solo en transacciones READ ONLY**.
+- **Primero:** acompañar al usuario en las correcciones de datos: 3 amarillas técnicas de Bimbo en la planilla 6820 (→ debe $60); pasar a «mora» los $15 de arbitraje de CONSTRUGRID, FORED y MEGA SANTIAGO; revisar amarillas a favor pequeñas; Tesalia CBC $5,35. Después, verificar en solo lectura que los saldos quedaron bien.
+- Luego: decidir con el usuario si el walkover necesita opción por campeonato (Velocity y Barrial no cobraban al presente); revisar cargos «pagado» sin abono de la app móvil; tarjetas técnicas en la planilla impresa; pendientes de transmisiones (24-nov).
+- Lista completa y priorizada: **primera entrada** de `docs/BITACORA_AVANCES.md` (cierre del 04-dic).
 
 ## Trabajo anterior: transmisión multiplataforma y publicidad (09-nov)
 
