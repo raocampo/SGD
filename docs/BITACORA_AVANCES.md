@@ -1,3 +1,35 @@
+## 2026-12-04 (parte 2) - Bimbo «debe $39» con $60 de inscripción: saldos a favor, walkover, tarjetas técnicas y mora
+
+### Qué pasaba
+- Resumen por Equipo de Bimbo (Liga InterEmpresarial, Abierta): Inscripción debe $60, pero Total debe $39. El Total es todos los cargos − todos los pagos ($164 − $125), y la tabla mostraba «Debe $0,00» en rubros con **saldo a favor**: Arbitraje +$15 y T. Amarillas +$6. Así que $60 − $15 − $6 = $39.
+- **Arbitraje +$15** (partido 6824, Banco de Loja no se presentó): el sistema no le cargaba arbitraje al equipo presente, pero la liga sí lo cobra (cubre la programación). Pasó en los 12 walkovers de la liga.
+- **Amarillas +$6** (partido 6820 vs FORED): fueron **amarillas técnicas anotadas en mesa** (cuerpo técnico, sin jugador). La planilla no tenía dónde registrarlas, así que el pago quedó sin su cargo.
+- **Mora**: el equipo que no se presentó paga su multa en la planilla de su siguiente partido. No había campo para eso y se anotaba como arbitraje (por eso CONSTRUGRID, FORED y MEGA SANTIAGO tienen arbitraje a favor y la multa pendiente).
+
+### Decisiones del usuario
+- En un walkover, **el equipo presente paga arbitraje**: regla para **todos** los campeonatos. Los cargos faltantes se crean solo en la Liga InterEmpresarial. Ojo: en Copa Velocity Máster (34 walkovers) y en el Barrial (17) el presente no pagaba; si se vuelve a guardar una planilla vieja de esos campeonatos, aparecerá ese cargo.
+- Las amarillas técnicas de Bimbo las registra el usuario en la planilla del 6820.
+
+### Cambios
+- **Finanzas → Resumen por Equipo** (y su impresión): un rubro con saldo negativo muestra **«A favor $X»** en azul en vez de «Debe $0,00»; un pago sin ningún cargo ya no se oculta como «Sin cargo»; nota explicativa debajo de la tabla cuando hay saldos a favor.
+- **Planilla** (`planilla.html`, `js/planilla.js`), por equipo:
+  - **Multa no presentación (mora)**: abono de concepto multa (`planilla:<id>:abono:mora:<lado>`), cancela la multa por no presentación.
+  - **Amarillas técnicas (cant.)** y **Rojas técnicas (cant.)**: se suman a las tarjetas del equipo para el cargo; no afectan a jugadores ni sanciones.
+  - Antes de guardar, si un pago supera lo que el partido le cobra al equipo (tarjetas + técnicas, arbitraje), pide confirmación y orienta a usar los campos nuevos.
+  - Los campos nuevos se bloquean y limpian con el equipo ausente, y se guardan en el borrador.
+- **Backend** (`Partido.js`): walkover → ausente con multa, presente con cargo de arbitraje; técnicas en el cargo TA/TR; abono de mora; `obtenerPlanilla` devuelve costos del campeonato, técnicas y mora; snapshot de auditoría con las columnas nuevas.
+- **Migración `081_planilla_tecnicas_mora_arbitraje_walkover.sql`**: 6 columnas en `partido_planillas` (también por `asegurarEsquemaPlanilla`) y los **12 cargos de arbitraje** faltantes de los walkovers de la Liga InterEmpresarial (mismo `origen_clave` que genera la planilla; protegida con `to_regclass`).
+
+### Verificación
+- Producción, solo lectura: la migración crea 12 cargos (ninguno existía). Simulado después: Bimbo queda con solo $6 de amarillas a favor (→ $0 al registrar las técnicas) y debe $60.
+- Local: migración en transacción revertida; 9 pruebas de `sincronizarFinanzasPlanilla` en transacción con ROLLBACK; 7 pruebas de interfaz de la planilla y 5 del resumen (Brave headless). La prueba de punta a punta guardando una planilla vía API no se ejecutó (requería borrar filas para restaurar el partido).
+
+### Pendiente del usuario (después del despliegue)
+1. Planilla 6820 (FORED vs Bimbo): **Amarillas técnicas = 3** en Bimbo → guardar.
+2. Moras anotadas como arbitraje: CONSTRUGRID, FORED y MEGA SANTIAGO (+$15 de arbitraje cada uno; fueron los ausentes de un walkover). En la planilla del partido donde pagaron, pasar $15 de «Arbitraje» a «Multa no presentación (mora)». MEGA SANTIAGO pagó $22 en el 6778.
+3. Amarillas a favor pequeñas (CICAL $4, VELOCITY $7, INDUGLAS $2, INDULOJA $2, IASA $1, MOTRICENTRO KIA $1): probablemente técnicas sin registrar; revisar sus planillas.
+4. Tesalia CBC pagó $9,65 de arbitraje en su walkover (6812): quedará debiendo $5,35.
+
 ## 2026-12-04 - Pago de Banco de Loja registrado como cargo: corrección de datos y bloqueo en Finanzas
 
 ### Qué pasó

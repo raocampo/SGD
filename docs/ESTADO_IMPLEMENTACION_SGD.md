@@ -1,3 +1,7 @@
+## 2026-12-04 (parte 2) - Saldos a favor, walkover, tarjetas técnicas y mora
+
+- Resumen por Equipo muestra «A favor» por rubro. Planilla con «Multa no presentación (mora)» y «Amarillas/Rojas técnicas». En walkover el presente paga arbitraje (todos los campeonatos). Migración 081 con 12 cargos faltantes de la Liga InterEmpresarial. Pendientes del usuario en la primera entrada de la bitácora.
+
 ## 2026-12-04 - Finanzas: pagos registrados como cargo
 
 - Banco de Loja pagó y se registraron tres «cargos» (recibos 000014–000016) que subieron la deuda en $224. El código ahora rechaza cargo + concepto «pago» y cargos nuevos «pagado», el formulario no trae tipo por defecto y avisa el saldo antes/después, «Registrar pago» en cargos con saldo, y un cargo imprime «Comprobante de Cargo». La app móvil, al marcar pagado un cargo, crea su abono.
