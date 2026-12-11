@@ -44,6 +44,12 @@ Entregar una guia practica para operar LT&C (Loja Torneos & Competencias) en un 
 7. Verifica los horarios en **Jornada del playoff** o **Abrir en partidos**. El cálculo usa la duración indicada para detectar horarios ocupados por cruces de la misma llave en la cancha elegida. Comprueba la disponibilidad de la cancha frente a otros torneos, categorías y jornadas antes de publicar.
 8. Registra los resultados en **Planilla**, con penales cuando corresponda. Revisa qué equipos avanzaron y repite la programación en la siguiente ronda.
 
+### Corregir P1…Pn en una llave generada
+
+En **Playoff / Llave**, abre **Editar número** en la tarjeta del cruce y selecciona otro número de la misma ronda. Por ejemplo, si el P8 debe ser el P3, selecciona P3. Los dos partidos intercambian posiciones y cada uno conserva sus equipos, planilla y horario. El cupo «ganador de P3» de la siguiente ronda se enlaza al partido que acaba de tomar ese número.
+
+Haz el ajuste mientras ambos partidos estén pendientes y los cupos que alimentan sigan por definir. Los cambios se reflejan en la llave, la jornada y la gráfica para publicar. El número general del campeonato se conserva.
+
 ### Fixture de la Liga Interempresarial
 
 En la categoría del torneo, abre **Configuración de llave**. Si la configuración ya está guardada con seis clasificados y cruces entre grupos, puedes cambiar la plantilla en **Categorías → Editar categoría** para conservar las selecciones manuales y las reclasificaciones. Si necesitas desbloquear los demás campos, **Reiniciar configuración** también limpia esas selecciones y reclasificaciones.

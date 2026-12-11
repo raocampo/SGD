@@ -1,3 +1,8 @@
+## 2026-12-11 - Edición de números de partido en la llave
+
+- **Editar número** intercambia dos posiciones de la misma ronda en la llave generada. Conserva los equipos, la programación y el partido operativo de cada cruce. Los enlaces de ganadores y perdedores se actualizan junto con el intercambio.
+- La numeración original se conserva para verificar la clasificación vigente. La migración 082 incorpora ese dato y los cambios se bloquean cuando existe actividad competitiva o un cupo siguiente afectado ya está definido.
+
 ## 2026-12-11 - Fixture de la Liga Interempresarial
 
 - Se agregó la plantilla **Interempresarial (24 equipos, fixture oficial)** para seis clasificados de cada grupo A–D. Reproduce el orden, la localía y las fuentes de avance del fixture desde doceavos hasta la final, con tercer puesto opcional.

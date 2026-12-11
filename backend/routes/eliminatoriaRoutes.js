@@ -84,4 +84,11 @@ router.put(
   eliminatoriaController.programarSlot
 );
 
+router.put(
+  "/:id/numero",
+  requireAuth,
+  requireRoles("administrador", "organizador"),
+  eliminatoriaController.intercambiarNumeros
+);
+
 module.exports = router;

@@ -108,6 +108,12 @@ class Eliminatoria {
         EXISTS (
           SELECT 1
           FROM information_schema.columns
+          WHERE table_name = 'partidos_eliminatoria'
+            AND column_name = 'partido_numero_original'
+        ) AS tiene_numero_original,
+        EXISTS (
+          SELECT 1
+          FROM information_schema.columns
           WHERE table_name = 'eventos'
             AND column_name = 'playoff_plantilla'
         ) AS tiene_evento_playoff_plantilla,
@@ -134,6 +140,7 @@ class Eliminatoria {
       row.tiene_tercer_puesto_config === true &&
       row.tiene_fuente_tipo_local === true &&
       row.tiene_fuente_tipo_visitante === true &&
+      row.tiene_numero_original === true &&
       row.tiene_evento_playoff_plantilla === true &&
       row.tiene_evento_tercer_puesto === true &&
       row.tiene_orden_sorteo === true
@@ -179,6 +186,7 @@ class Eliminatoria {
       ADD COLUMN IF NOT EXISTS seed_local_ref VARCHAR(20),
       ADD COLUMN IF NOT EXISTS seed_visitante_ref VARCHAR(20),
       ADD COLUMN IF NOT EXISTS slot_local_fuente_tipo VARCHAR(20) NOT NULL DEFAULT 'ganador',
+      ADD COLUMN IF NOT EXISTS partido_numero_original INTEGER,
       ADD COLUMN IF NOT EXISTS slot_visitante_fuente_tipo VARCHAR(20) NOT NULL DEFAULT 'ganador'
     `);
 
@@ -727,6 +735,83 @@ class Eliminatoria {
     }
 
     return { ok: true, slot_id: slotId, partido_id: partidoId };
+  }
+
+  static async intercambiarNumeros(eventoId, slotId, numeroActual, numeroDestino) {
+    await this.asegurarEsquema();
+    const client = await pool.connect();
+    const conflicto = (mensaje) => Object.assign(new Error(mensaje), { statusCode: 409 });
+    try {
+      await client.query("BEGIN");
+      const { rows: llave } = await client.query(
+        `SELECT pe.*, p.estado, p.resultado_local AS marcador_local,
+                p.resultado_visitante AS marcador_visitante
+         FROM partidos_eliminatoria pe
+         LEFT JOIN partidos p ON p.id = pe.partido_id
+         WHERE pe.evento_id = $1 ORDER BY pe.id FOR UPDATE OF pe`,
+        [eventoId]
+      );
+      const origen = llave.find((slot) => slot.id === slotId);
+      if (!origen) throw Object.assign(new Error("Cruce no encontrado"), { statusCode: 404 });
+      if (origen.partido_numero !== numeroActual) {
+        throw conflicto("El número cambió. Recarga la llave antes de volver a editar.");
+      }
+      if (numeroActual === numeroDestino) {
+        await client.query("COMMIT");
+        return;
+      }
+
+      const ronda = llave.filter((slot) => slot.ronda === origen.ronda);
+      const destino = ronda.find((slot) => slot.partido_numero === numeroDestino);
+      if (!destino) throw conflicto("El número de destino debe pertenecer a la misma ronda.");
+
+      const tieneActividad = (slot) => this.slotTieneActividadCompetitiva(slot) ||
+        Number(slot.marcador_local || 0) !== 0 || Number(slot.marcador_visitante || 0) !== 0;
+      if ([origen, destino].some(tieneActividad)) {
+        throw conflicto("Solo se pueden intercambiar números de partidos pendientes y sin resultado.");
+      }
+
+      const ids = [origen.id, destino.id];
+      const siguientes = llave.filter((slot) =>
+        ids.includes(slot.slot_local_id) || ids.includes(slot.slot_visitante_id)
+      );
+      if (siguientes.some((slot) => tieneActividad(slot) ||
+          (ids.includes(slot.slot_local_id) && slot.equipo_local_id) ||
+          (ids.includes(slot.slot_visitante_id) && slot.equipo_visitante_id))) {
+        throw conflicto("Uno de los cupos que recibe a estos partidos ya está definido o tiene actividad.");
+      }
+
+      // El número temporal evita un duplicado durante el intercambio con la restricción UNIQUE.
+      const temporal = Math.max(...ronda.map((slot) => slot.partido_numero)) + 1;
+      const actualizarNumero = (id, numero) => client.query(
+        `UPDATE partidos_eliminatoria
+         SET partido_numero_original = COALESCE(partido_numero_original, partido_numero),
+             partido_numero = $2, updated_at = NOW()
+         WHERE id = $1`,
+        [id, numero]
+      );
+      await actualizarNumero(origen.id, temporal);
+      await actualizarNumero(destino.id, numeroActual);
+      await actualizarNumero(origen.id, numeroDestino);
+
+      // Las referencias visibles siguen a la posición Pn. El enlace sigue al cruce que ocupa esa posición.
+      if (siguientes.length) {
+        await client.query(
+          `UPDATE partidos_eliminatoria
+           SET slot_local_id = CASE slot_local_id WHEN $1 THEN $2 WHEN $2 THEN $1 ELSE slot_local_id END,
+               slot_visitante_id = CASE slot_visitante_id WHEN $1 THEN $2 WHEN $2 THEN $1 ELSE slot_visitante_id END,
+               updated_at = NOW()
+           WHERE id = ANY($3::int[])`,
+          [origen.id, destino.id, siguientes.map((slot) => slot.id)]
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   static async obtenerMapaClasificadosManuales(evento_id, db = pool) {
@@ -2634,6 +2719,10 @@ class Eliminatoria {
       await this.asegurarEsquema(conn);
 
       const partidosActuales = await this.obtenerPorEvento(evento_id, conn);
+      if (partidosActuales.some((slot) => slot.partido_numero_original != null &&
+          slot.partido_numero_original !== slot.partido_numero)) {
+        throw new Error("Esta llave tiene números ajustados manualmente. Usa Editar número para corregir el orden.");
+      }
       if (!partidosActuales.length) {
         throw new Error("No existe una llave generada para recomponer.");
       }
@@ -2860,7 +2949,9 @@ class Eliminatoria {
     config = null,
     mensajeBase = "La llave publicada ya no coincide con la clasificación vigente.",
   } = {}) {
-    const primeraRonda = this.obtenerPrimeraRondaPartidos(partidos);
+    const primeraRonda = this.obtenerPrimeraRondaPartidos(partidos).sort((a, b) =>
+      (a.partido_numero_original ?? a.partido_numero) - (b.partido_numero_original ?? b.partido_numero)
+    );
     const actuales = primeraRonda.flatMap((partido) => [
       {
         equipo_id: Number.isFinite(Number(partido?.equipo_local_id)) ? Number(partido.equipo_local_id) : null,

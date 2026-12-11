@@ -2752,6 +2752,12 @@ function renderMatchCardEliminatoria(c, { compact = false } = {}) {
                      </button>`
                   : ""
               }
+              ${!cruceTieneResultadoRegistrado(c) &&
+                  eliminatoriaState.cruces.some((otro) => otro.ronda === c.ronda && otro.id !== c.id)
+                ? `<button class="btn btn-outline" onclick="editarNumeroCruceEliminatoria(${Number(c.id)})">
+                     <i class="fas fa-hashtag"></i> Editar número
+                   </button>`
+                : ""}
               ${
                 !finalizado
                   ? `<button class="btn btn-outline" onclick="editarCruceEliminatoria(${Number(c.id)})">
@@ -2840,11 +2846,9 @@ function renderPlantillaNodeEliminatoria(partido, { compact = false } = {}) {
 }
 
 function esLlaveInterempresarial(columnas) {
-  const doceavos = columnas.find((col) => col.ronda === "12vos");
-  const octavos = columnas.find((col) => col.ronda === "8vos");
-  const fuente = doceavos?.cruces.find((cruce) => Number(cruce.partido_numero) === 5);
-  const cruce = octavos?.cruces.find((cruce) => Number(cruce.partido_numero) === 3);
-  return Boolean(fuente && cruce && Number(cruce.slot_visitante_id) === Number(fuente.id));
+  return columnas.some((col) => col.ronda === "12vos") &&
+    columnas.some((col) => col.ronda === "8vos" &&
+      col.cruces.some((cruce) => /^GP\d+$/.test(cruce.seed_local_ref || "")));
 }
 
 function esLayoutEspecial16(columnas = []) {
@@ -3179,6 +3183,51 @@ function obtenerEquiposDisponiblesRonda(rondaActual) {
     });
   }
   return opciones;
+}
+
+async function editarNumeroCruceEliminatoria(id) {
+  const cruce = eliminatoriaState.cruces.find((item) => Number(item.id) === id);
+  if (!cruce || cruceTieneResultadoRegistrado(cruce)) return;
+
+  const opciones = eliminatoriaState.cruces
+    .filter((item) => item.ronda === cruce.ronda && Number(item.id) !== id && !cruceTieneResultadoRegistrado(item))
+    .sort((a, b) => a.partido_numero - b.partido_numero)
+    .map((item) => ({
+      value: String(item.partido_numero),
+      label: `${formatearEtiquetaPartidoEliminatoria(item.ronda, item.partido_numero)} · ${nombrePlaceholderEliminatoria(item, "local")} vs ${nombrePlaceholderEliminatoria(item, "visitante")}`,
+    }));
+  if (!opciones.length) {
+    mostrarNotificacion("No hay otro partido pendiente en esta ronda para intercambiar el número.", "info");
+    return;
+  }
+
+  const form = await window.mostrarFormularioModal({
+    titulo: `Editar número de ${formatearEtiquetaPartidoEliminatoria(cruce.ronda, cruce.partido_numero)}`,
+    mensaje: "Los dos partidos intercambiarán sus números. Cada partido conserva sus equipos y horario. El avance sigue al nuevo número.",
+    textoConfirmar: "Intercambiar números",
+    claseConfirmar: "btn-primary",
+    ancho: "md",
+    campos: [{
+      name: "partido_numero",
+      label: "Intercambiar con",
+      type: "select",
+      value: "",
+      required: true,
+      options: [{ value: "", label: "Selecciona un partido" }, ...opciones],
+    }],
+  });
+  if (!form) return;
+
+  try {
+    await ApiClient.put(`/eliminatorias/${id}/numero`, {
+      numero_actual: Number(cruce.partido_numero),
+      partido_numero: Number(form.partido_numero),
+    });
+    await cargarLlaveEliminatoria();
+    mostrarNotificacion("Números y cruces de avance actualizados.", "success");
+  } catch (error) {
+    mostrarNotificacion(error.message || "No se pudo editar el número", "error");
+  }
 }
 
 async function editarCruceEliminatoria(id) {

@@ -413,6 +413,31 @@ const eliminatoriaController = {
     }
   },
 
+  intercambiarNumeros: async (req, res) => {
+    try {
+      const slotId = Number(req.params.id);
+      const { numero_actual, partido_numero } = req.body || {};
+      if (![slotId, numero_actual, partido_numero].every((valor) =>
+        Number.isSafeInteger(valor) && valor > 0
+      )) {
+        return res.status(400).json({ error: "Indica números de partido válidos." });
+      }
+
+      await Eliminatoria.asegurarEsquema();
+      const { rows: [slot] } = await pool.query(
+        "SELECT evento_id FROM partidos_eliminatoria WHERE id = $1",
+        [slotId]
+      );
+      if (!slot) return res.status(404).json({ error: "Cruce no encontrado" });
+      if (!(await validarAccesoEventoGestion(req, res, slot.evento_id))) return;
+
+      await Eliminatoria.intercambiarNumeros(slot.evento_id, slotId, numero_actual, partido_numero);
+      return res.json({ ok: true });
+    } catch (error) {
+      return res.status(error.statusCode || 500).json({ error: error.message || "No se pudo editar el número" });
+    }
+  },
+
   programarSlot: async (req, res) => {
     try {
       const slotId = Number(req.params.id);
