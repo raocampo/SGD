@@ -1,8 +1,15 @@
 # Memoria de continuidad LT&C
 
-Actualizada: 2026-12-04, cierre del día (America/Guayaquil).
+Actualizada el 2026-12-11 (America/Guayaquil).
 
-## Último trabajo: saldos a favor, walkover, tarjetas técnicas y mora (04-dic, parte 2)
+## Último trabajo de eliminatorias (11-dic)
+
+- La Liga Interempresarial usa cuatro grupos A–D y seis clasificados por grupo. La plantilla oficial define los doce partidos de doceavos, cuatro cupos de mejores perdedores, el recorrido hasta la final y el tercer puesto opcional.
+- Para corregir un Pn de una llave generada, usa **Editar número** en el cruce pendiente y selecciona otro Pn de la misma ronda. Los enlaces de avance siguen a la posición y los partidos conservan sus horarios y planillas. La migración 082 guarda el número original para el diagnóstico de clasificación.
+- Usa **Auto-programar fechas** por ronda cuando estén confirmados los dos rivales. El asistente conserva horarios completos por defecto y continúa al día siguiente cuando se llena la franja.
+- Código publicado hasta `6c8f702`. Quedan por confirmar el despliegue y la migración 082 en producción, y por probar el flujo íntegro en una categoría real. [Cierre y pruebas](BITACORA_AVANCES.md#2026-12-11---cierre-del-trabajo-de-eliminatorias)
+
+## Trabajo anterior de Finanzas y Planilla: saldos a favor, walkover, tarjetas técnicas y mora (04-dic, parte 2)
 
 - Total del Resumen por Equipo = cargos − pagos; los rubros con saldo negativo ahora dicen «A favor». Walkover: el presente paga arbitraje (regla global, decisión del usuario); migración `081` crea los 12 cargos faltantes de la Liga InterEmpresarial y 6 columnas en `partido_planillas` (técnicas y mora). Planilla: «Multa no presentación (mora)» (abono de multa) y «Amarillas/Rojas técnicas» (cuerpo técnico, solo cobro).
 - **Pendiente del usuario:** 3 amarillas técnicas de Bimbo en la planilla 6820; pasar a «mora» los $15 de arbitraje de CONSTRUGRID, FORED y MEGA SANTIAGO; revisar amarillas a favor pequeñas.

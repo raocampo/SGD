@@ -65,7 +65,17 @@ Selecciona **Desde fase de grupos**, **6 por grupo**, **Cruces entre grupos** e 
 | P9 | 3A vs 4D | P10 | 3B vs 4C |
 | P11 | 1C vs 6B | P12 | 1D vs 6A |
 
-En octavos, P1, P2, P7 y P8 reciben a MP1, MP2, MP3 y MP4, respectivamente. **GP** indica el ganador del partido de la ronda anterior. **PP** identifica a los perdedores de semifinales en el partido por el tercer puesto. La plantilla se aplica al crear la llave y conserva una llave ya generada.
+**GP** indica al ganador del partido de la ronda anterior. Los cuatro mejores perdedores se asignan una vez resueltos los doceavos. **MP1** es el mejor ubicado entre esos perdedores según el ranking deportivo de la clasificación.
+
+| Ronda | Fuentes en orden de número de partido |
+| --- | --- |
+| Octavos | P1 GP1 vs MP1 · P2 GP2 vs MP2 · P3 GP3 vs GP5 · P4 GP4 vs GP6 · P5 GP7 vs GP9 · P6 GP8 vs GP10 · P7 GP11 vs MP3 · P8 GP12 vs MP4 |
+| Cuartos | P1 GP1 vs GP3 · P2 GP2 vs GP4 · P3 GP5 vs GP7 · P4 GP6 vs GP8 |
+| Semifinales | P1 GP1 vs GP3 · P2 GP2 vs GP4 |
+| Final | GP1 vs GP2 |
+| Tercer y cuarto puesto | PP1 vs PP2, los perdedores de las semifinales |
+
+La plantilla se aplica al crear la llave. Para revisar el efecto de un intercambio en una llave generada, consulta **Playoff / Llave** y abre **Plantilla para publicar**. En **Jornada del playoff** se muestran los horarios asociados a cada cruce.
 
 ## Operacion diaria en competencia
 1. Antes de la jornada:

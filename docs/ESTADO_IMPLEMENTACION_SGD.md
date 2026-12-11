@@ -1,16 +1,23 @@
+## 2026-12-11 - Eliminatorias y fixture Interempresarial
+
+- **Programación**. Implementados el agendamiento individual y el agendamiento por ronda para cruces con equipos confirmados. El asistente valida la franja diaria y conserva los horarios completos por defecto.
+- **Llave**. Implementado el fixture oficial de 24 equipos de la Liga Interempresarial, con proyección, gráfico exportable, mejores perdedores y tercer puesto opcional.
+- **Numeración**. Implementado el intercambio P1…Pn de cruces pendientes en una misma ronda. Los cupos de avance siguen al nuevo número y cada partido conserva su programación y planilla.
+- **Publicación y validación**. Cambios en `main` hasta `6c8f702`. Suite local con 41 pruebas aprobadas y una integración con PostgreSQL omitida. Pendientes la confirmación del despliegue y de la migración 082 en Railway y la prueba integral en una categoría. [Detalle del cierre](BITACORA_AVANCES.md#2026-12-11---cierre-del-trabajo-de-eliminatorias)
+
 ## 2026-12-04 - Cierre del día
 
 - Publicado y desplegado hasta `8085a82` (migración 081 aplicada en producción): pagos como cargo bloqueados, «A favor» en el Resumen por Equipo, arbitraje del presente en walkover, tarjetas técnicas y mora en la planilla.
-- Pendientes: correcciones de datos del usuario (Bimbo técnicas, moras como arbitraje de CONSTRUGRID/FORED/MEGA SANTIAGO) y decidir el walkover en otros campeonatos. Lista completa en la primera entrada de la bitácora.
+- Pendientes: correcciones de datos del usuario (Bimbo técnicas, moras como arbitraje de CONSTRUGRID/FORED/MEGA SANTIAGO) y decidir el walkover en otros campeonatos. Lista completa en el cierre del 04-dic de la bitácora.
 
 ## 2026-12-04 (parte 2) - Saldos a favor, walkover, tarjetas técnicas y mora
 
-- Resumen por Equipo muestra «A favor» por rubro. Planilla con «Multa no presentación (mora)» y «Amarillas/Rojas técnicas». En walkover el presente paga arbitraje (todos los campeonatos). Migración 081 con 12 cargos faltantes de la Liga InterEmpresarial. Pendientes del usuario en la primera entrada de la bitácora.
+- Resumen por Equipo muestra «A favor» por rubro. Planilla con «Multa no presentación (mora)» y «Amarillas/Rojas técnicas». En walkover el presente paga arbitraje (todos los campeonatos). Migración 081 con 12 cargos faltantes de la Liga InterEmpresarial. Pendientes del usuario en el cierre del 04-dic de la bitácora.
 
 ## 2026-12-04 - Finanzas: pagos registrados como cargo
 
 - Banco de Loja pagó y se registraron tres «cargos» (recibos 000014–000016) que subieron la deuda en $224. El código ahora rechaza cargo + concepto «pago» y cargos nuevos «pagado», el formulario no trae tipo por defecto y avisa el saldo antes/después, «Registrar pago» en cargos con saldo, y un cargo imprime «Comprobante de Cargo». La app móvil, al marcar pagado un cargo, crea su abono.
-- Pendiente del usuario: corregir los tres movimientos en producción (pasos en la primera entrada de la bitácora).
+- Pendiente del usuario: corregir los tres movimientos en producción (pasos en la entrada del 04-dic sobre Banco de Loja).
 
 ## 2026-11-24 - Cierre del día
 

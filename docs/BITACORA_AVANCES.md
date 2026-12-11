@@ -1,20 +1,29 @@
-## 2026-12-11 - Edición de números de partido en la llave
+## 2026-12-11 - Cierre del trabajo de eliminatorias
 
-- **Editar número** intercambia dos posiciones de la misma ronda en la llave generada. Conserva los equipos, la programación y el partido operativo de cada cruce. Los enlaces de ganadores y perdedores se actualizan junto con el intercambio.
-- La numeración original se conserva para verificar la clasificación vigente. La migración 082 incorpora ese dato y los cambios se bloquean cuando existe actividad competitiva o un cupo siguiente afectado ya está definido.
+### Actualización del repositorio
 
-## 2026-12-11 - Fixture de la Liga Interempresarial
+El primer `git pull` detectó archivos locales que la actualización habría sobrescrito. Se comprobó que coincidían con `origin/main`, incluida la migración 081, y se guardó una copia en el stash `respaldo-local-antes-de-pull-playoff-2026-12-11`. Se completó la actualización hasta `a6e2147` y se publicaron los tres cambios siguientes en `main`.
 
-- Se agregó la plantilla **Interempresarial (24 equipos, fixture oficial)** para seis clasificados de cada grupo A–D. Reproduce el orden, la localía y las fuentes de avance del fixture desde doceavos hasta la final, con tercer puesto opcional.
-- La proyección y la llave generada comparten el armado. La gráfica exportable incluye doceavos y usa los enlaces entre cruces para trazar el avance.
-- Las pruebas verifican los doce cruces, los enlaces de todas las rondas, la ubicación de los cuatro mejores perdedores y la compatibilidad con la plantilla genérica. Queda pendiente la validación en una categoría real.
+| Commit | Cambio | Comportamiento |
+| --- | --- | --- |
+| `f050637` | Programación por ronda | Agenda cruces con ambos equipos confirmados dentro de una franja diaria. Conserva horarios completos por defecto, evita solapes detectables en la misma llave y cancha, continúa al día siguiente e identifica los cruces que fallaron al guardar. |
+| `d9cbdc7` | Fixture de la Liga Interempresarial | La plantilla reproduce los 12 cruces iniciales y sus localías para seis clasificados de cada grupo A–D. Define las fuentes de avance, los cuatro mejores perdedores en octavos y el tercer puesto opcional. La proyección, la llave generada y la gráfica usan los enlaces entre cruces. |
+| `6c8f702` | Editar número | Intercambia dos posiciones de la misma ronda junto con sus enlaces de avance. Cada cruce conserva sus equipos, número general, programación y planilla. El sistema bloquea el cambio si detecta actividad en los cruces o si uno de los cupos afectados ya tiene equipo o actividad. |
 
-## 2026-12-11 - Programación de eliminatorias por ronda
+### Referencias técnicas
 
-- El panel permite programar en bloque los cruces confirmados de una ronda. Conserva horarios completos por defecto, valida el intervalo diario y evita los horarios ocupados en la misma llave y cancha usando la duración indicada.
-- El guardado individual carga los valores del cruce, valida el acceso a su campeonato y protege los cruces con resultado y los partidos en curso o cerrados. Si se crea un partido al programar, se enlaza al cruce en la misma transacción.
-- La [guía operativa](GUIA_OPERATIVA_CLIENTE_LT_C.md#armar-y-programar-las-eliminatorias) explica cómo generar la llave, programar y revisar cada ronda.
-- QA pendiente en una categoría real antes de publicar su calendario.
+- `frontend/eliminatorias.html` y `frontend/js/eliminatorias.js` contienen la configuración de la plantilla, el selector de ronda, el formulario de intercambio y la visualización de las fuentes de avance.
+- `backend/models/Eliminatoria.js` define el fixture y sincroniza ganadores y mejores perdedores. Al programar un cruce, la creación del partido operativo y su enlace se guardan en una transacción.
+- `PUT /api/eliminatorias/:id/numero` recibe `numero_actual` y `partido_numero`. Exige rol de administrador u organizador y acceso a la categoría. Valida que el número mostrado siga vigente y actualiza números y enlaces en una transacción.
+- `database/migrations/082_eliminatoria_numero_original.sql` agrega `partido_numero_original` a `partidos_eliminatoria`. Este campo permite verificar la clasificación en el orden original aun cuando el organizador haya intercambiado posiciones.
+- La [guía operativa](GUIA_OPERATIVA_CLIENTE_LT_C.md#armar-y-programar-las-eliminatorias) detalla la configuración, el fixture y la corrección de números. La plantilla Interempresarial se aplica al crear la llave. El intercambio se realiza directamente sobre la llave generada.
+
+### Verificación y pendientes
+
+- `node --test backend/tests/*.test.js` terminó con **41 aprobadas**, **1 omitida** y **0 fallos**. La prueba omitida requiere PostgreSQL local. Las pruebas enfocadas cubren cruces, fuentes de avance, cupos MP, conservación de los vínculos de los partidos e intercambio reversible.
+- Las comprobaciones simuladas del programador verificaron la selección de ronda, el respeto de un horario ocupado, el cambio de día y la notificación de un fallo parcial.
+- Pendiente confirmar en Railway el despliegue del código y la aplicación de la migración 082. En una categoría de prueba, verificar el intercambio, la grilla exportada, el avance a la siguiente ronda tras guardar un resultado y la programación de los nuevos cruces. Al programar, la comprobación de solapes cubre la misma llave y usa la duración ingresada.
+- Los pendientes de finanzas, planillas y transmisiones continúan en el cierre del 04-dic que sigue.
 
 ## 2026-12-04 - Cierre del día y pendientes para continuar
 
