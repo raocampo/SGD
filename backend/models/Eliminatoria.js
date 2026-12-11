@@ -600,6 +600,19 @@ class Eliminatoria {
 
   static async asegurarPartidosOperativosPlayoff(evento_id, db = pool) {
     await this.asegurarEsquema(db);
+    await db.query(
+      `UPDATE partidos p
+       SET equipo_local_id = pe.equipo_local_id,
+           equipo_visitante_id = pe.equipo_visitante_id,
+           updated_at = NOW()
+       FROM partidos_eliminatoria pe
+       WHERE pe.evento_id = $1 AND pe.partido_id = p.id
+         AND pe.equipo_local_id IS NOT NULL AND pe.equipo_visitante_id IS NOT NULL
+         AND COALESCE(p.estado, 'pendiente') NOT IN ('finalizado', 'en_curso', 'no_presentaron_ambos')
+         AND (p.equipo_local_id IS DISTINCT FROM pe.equipo_local_id
+           OR p.equipo_visitante_id IS DISTINCT FROM pe.equipo_visitante_id)`,
+      [evento_id]
+    );
     const slotsR = await db.query(
       `
         SELECT pe.id
@@ -627,22 +640,41 @@ class Eliminatoria {
     return { creados };
   }
 
-  static async programarSlot(slotId, { fecha_partido, hora_partido, cancha } = {}, db = pool) {
+  static async programarSlot(slotId, horario, db = pool) {
     await this.asegurarEsquema(db);
-    // Get the slot
-    const slotR = await db.query(
+    const client = db === pool ? await pool.connect() : null;
+    try {
+      if (client) await client.query("BEGIN");
+      const result = await this.guardarHorarioSlot(slotId, horario, client || db);
+      if (client) await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      if (client) await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client?.release();
+    }
+  }
+
+  static async guardarHorarioSlot(slotId, horario = {}, db) {
+    const { fecha_partido, hora_partido, cancha } = horario;
+    const { rows: [slot] } = await db.query(
       `SELECT pe.*, e.campeonato_id FROM partidos_eliminatoria pe
        JOIN eventos e ON e.id = pe.evento_id
-       WHERE pe.id = $1 LIMIT 1`,
+       WHERE pe.id = $1 FOR UPDATE OF pe`,
       [slotId]
     );
-    const slot = slotR.rows[0];
-    if (!slot) throw new Error("Slot no encontrado");
+    if (!slot) throw Object.assign(new Error("Cruce no encontrado"), { statusCode: 404 });
 
-    let partidoId = Number.parseInt(slot.partido_id, 10);
+    // La creación interna de partidos operativos no cambia horarios existentes.
+    const solicitaHorario = Object.keys(horario).length > 0;
+    if (solicitaHorario && this.slotTieneActividadCompetitiva(slot)) {
+      throw Object.assign(new Error("El cruce ya tiene un resultado"), { statusCode: 409 });
+    }
 
-    if (!Number.isFinite(partidoId) || partidoId <= 0) {
-      // Create a partido record for this slot (teams may be unknown yet)
+    const valoresHorario = [fecha_partido || null, hora_partido || null, cancha || null];
+    let partidoId = slot.partido_id;
+    if (!partidoId) {
       const insertR = await db.query(
         `WITH next_num AS (
            SELECT COALESCE(MAX(numero_campeonato), 0) + 1 AS next_num
@@ -653,28 +685,23 @@ class Eliminatoria {
          SELECT $1, $2, $3, $4, $5, $6, $7, next_num.next_num
          FROM next_num
          RETURNING id`,
-        [
-          Number(slot.campeonato_id),
-          Number(slot.evento_id),
-          Number.isFinite(Number(slot.equipo_local_id)) ? Number(slot.equipo_local_id) : null,
-          Number.isFinite(Number(slot.equipo_visitante_id)) ? Number(slot.equipo_visitante_id) : null,
-          fecha_partido || null,
-          hora_partido || null,
-          cancha || null,
-        ]
+        [slot.campeonato_id, slot.evento_id, slot.equipo_local_id, slot.equipo_visitante_id, ...valoresHorario]
       );
       partidoId = Number(insertR.rows[0].id);
-      // Link back to slot
       await db.query(
-        `UPDATE partidos_eliminatoria SET partido_id = $1 WHERE id = $2`,
+        "UPDATE partidos_eliminatoria SET partido_id = $1 WHERE id = $2",
         [partidoId, slotId]
       );
-    } else {
-      // Update existing partido
-      await db.query(
-        `UPDATE partidos SET fecha_partido = $1, hora_partido = $2, cancha = $3 WHERE id = $4`,
-        [fecha_partido || null, hora_partido || null, cancha || null, partidoId]
+    } else if (solicitaHorario) {
+      const { rowCount } = await db.query(
+        `UPDATE partidos
+         SET fecha_partido = $1, hora_partido = $2, cancha = $3, updated_at = NOW()
+         WHERE id = $4 AND COALESCE(estado, '') NOT IN ('finalizado', 'no_presentaron_ambos', 'en_curso')`,
+        [...valoresHorario, partidoId]
       );
+      if (!rowCount) {
+        throw Object.assign(new Error("El partido está en curso o ya terminó"), { statusCode: 409 });
+      }
     }
 
     return { ok: true, slot_id: slotId, partido_id: partidoId };

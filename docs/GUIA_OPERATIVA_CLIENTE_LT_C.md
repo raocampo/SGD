@@ -1,6 +1,6 @@
 # Guia Operativa para Cliente - LT&C
 
-Ultima actualizacion: 2026-11-09
+Ultima actualizacion: 2026-12-11
 
 ## Objetivo
 Entregar una guia practica para operar LT&C (Loja Torneos & Competencias) en un campeonato real, sin depender del equipo tecnico.
@@ -32,6 +32,17 @@ Entregar una guia practica para operar LT&C (Loja Torneos & Competencias) en un 
    - posiciones, goleadores, tarjetas, fair play.
 9. Revisar financiero:
    - movimientos, estado de cuenta y morosidad por equipo.
+
+## Armar y programar las eliminatorias
+
+1. Abre **Playoff**, selecciona el campeonato y la categoría y entra a **Configuración de llave**.
+2. Si el torneo comienza por eliminación, selecciona **Directo por equipos inscritos**. Si el playoff sigue a una fase de grupos, selecciona **Desde fase de grupos**, indica cuántos clasifican y elige **Cruces entre grupos** o **Tabla única**, según el reglamento. Cierra las planillas pendientes y revisa los clasificados en **Clasificación manual** cuando el playoff se basa en resultados previos.
+3. Elige la plantilla. **Estándar automático** aplica los cruces del sistema. **Balanceada** busca evitar reencuentros tempranos entre equipos de un mismo grupo. **Manual asistida** te deja ordenar los puestos P1, P2 y siguientes en la clasificación desde grupos. **Mejores perdedores** empieza con 24 equipos, juega 12 cruces y completa los octavos con 12 ganadores y 4 mejores perdedores. Activa **Tercer y cuarto puesto** si corresponde.
+4. Guarda la configuración. Pulsa **Cargar llave** para revisar una llave existente o **Generar / Regenerar llave** para crearla. Revisa los cruces antes de asignar horarios.
+5. En **Playoff / Llave**, usa **Programar** en un cruce para fijar fecha, hora y cancha. Para varios cruces, elige **Auto-programar fechas**, selecciona la ronda y completa la fecha inicial, las horas de inicio y cierre, la duración y la cancha.
+6. La programación automática toma los cruces con ambos equipos confirmados y conserva los horarios completos, a menos que marques **Sobrescribir partidos ya programados**. Cuando el siguiente partido no cabe, continúa al día calendario siguiente. Usa **Programar** para reservar manualmente un horario de una ronda con equipos por definir.
+7. Verifica los horarios en **Jornada del playoff** o **Abrir en partidos**. El cálculo usa la duración indicada para detectar horarios ocupados por cruces de la misma llave en la cancha elegida. Comprueba la disponibilidad de la cancha frente a otros torneos, categorías y jornadas antes de publicar.
+8. Registra los resultados en **Planilla**, con penales cuando corresponda. Revisa qué equipos avanzaron y repite la programación en la siguiente ronda.
 
 ## Operacion diaria en competencia
 1. Antes de la jornada:

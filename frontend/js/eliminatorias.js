@@ -2736,9 +2736,10 @@ function renderMatchCardEliminatoria(c, { compact = false } = {}) {
               <button class="btn btn-warning" onclick="registrarResultadoEliminatoria(${Number(c.id)})">
                 <i class="fas fa-edit"></i> Resultado
               </button>
-              <button class="btn btn-secondary" onclick="abrirModalProgPartidoEli(${Number(c.id)}, '${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, c.partido_numero))}', '${c.fecha_partido || ""}', '${c.hora_partido ? String(c.hora_partido).slice(0,5) : ""}', '${escapeHtml(c.cancha || "")}')">
-                <i class="fas fa-calendar-alt"></i> Programar
-              </button>
+              ${esCruceProgramable(c) ? `
+                <button class="btn btn-secondary" onclick="abrirModalProgPartidoEli(${Number(c.id)})">
+                  <i class="fas fa-calendar-alt"></i> ${tieneProgramacionPlayoff(c) ? "Reprogramar" : "Programar"}
+                </button>` : ""}
               ${
                 Number.isFinite(Number.parseInt(c?.partido_id, 10)) && Number.parseInt(c?.partido_id, 10) > 0
                   ? `<button class="btn btn-primary" onclick="abrirPlanillaCruceEliminatoria(${Number(c.partido_id)}, '${escapeHtml(String(c.ronda || ""))}')">
@@ -4237,16 +4238,23 @@ function actualizarBarraProgPlayoff() {
 }
 
 // Modal: programar partido individual
-function abrirModalProgPartidoEli(partidoId, titulo, fecha, hora, cancha) {
+function esCruceProgramable(cruce) {
+  return Boolean(cruce.id && !cruce.proyectado && !cruceTieneResultadoRegistrado(cruce));
+}
+
+function abrirModalProgPartidoEli(partidoId) {
+  const cruce = eliminatoriaState.cruces.find((item) => Number(item.id) === partidoId);
+  if (!cruce || !esCruceProgramable(cruce)) return;
   _eliProgPartidoId = partidoId;
+  const titulo = formatearEtiquetaPartidoEliminatoria(cruce.ronda, cruce.partido_numero);
   const tituloEl = document.getElementById("modal-prog-titulo");
   if (tituloEl) tituloEl.textContent = `Programar: ${titulo}`;
   const fechaEl = document.getElementById("eli-prog-fecha");
   const horaEl = document.getElementById("eli-prog-hora");
   const canchaEl = document.getElementById("eli-prog-cancha");
-  if (fechaEl) fechaEl.value = fecha || "";
-  if (horaEl) horaEl.value = hora || "";
-  if (canchaEl) canchaEl.value = cancha || "";
+  if (fechaEl) fechaEl.value = String(cruce.fecha_partido || "").slice(0, 10);
+  if (horaEl) horaEl.value = String(cruce.hora_partido || "").slice(0, 5);
+  if (canchaEl) canchaEl.value = cruce.cancha || "";
   const modal = document.getElementById("modal-prog-partido-eli");
   if (modal) {
     modal.style.display = "flex";
@@ -4284,8 +4292,26 @@ async function guardarProgPartidoEli() {
   }
 }
 
-// Modal: auto-programar todos los partidos pendientes
+// Modal: auto-programar cruces confirmados de una ronda
 function abrirModalAutoProgramarPlayoff() {
+  const rondas = obtenerRondasDisponiblesJornadaPlayoff().filter(({ cruces }) =>
+    cruces.some((cruce) => esCruceProgramable(cruce) && cruce.equipo_local_id && cruce.equipo_visitante_id)
+  );
+  if (!rondas.length) {
+    mostrarNotificacion("No hay rondas con cruces confirmados para programar", "info");
+    return;
+  }
+
+  const selector = document.getElementById("eli-auto-ronda");
+  const preferida = rondas.find(({ cruces }) => cruces.some((cruce) =>
+    esCruceProgramable(cruce) && cruce.equipo_local_id && cruce.equipo_visitante_id &&
+    (!cruce.fecha_partido || !cruce.hora_partido)
+  )) || rondas[0];
+  selector.innerHTML = rondas.map(({ ronda }) =>
+    `<option value="${escapeHtml(ronda)}">${escapeHtml(formatearRonda(ronda))}</option>`
+  ).join("");
+  selector.value = preferida.ronda;
+  document.getElementById("eli-auto-sobrescribir").checked = false;
   // Prefill fecha con hoy
   const hoy = new Date();
   const yyyy = hoy.getFullYear();
@@ -4310,80 +4336,95 @@ function cerrarModalAutoProgEli() {
 }
 
 async function ejecutarAutoProgEli() {
-  const fecha = document.getElementById("eli-auto-fecha")?.value;
-  const horaInicioStr = document.getElementById("eli-auto-hora-inicio")?.value || "09:00";
-  const horaFinStr = document.getElementById("eli-auto-hora-fin")?.value || "18:00";
-  const duracion = Number(document.getElementById("eli-auto-duracion")?.value) || 90;
-  const cancha = document.getElementById("eli-auto-cancha")?.value || "";
-  const sobrescribir = document.getElementById("eli-auto-sobrescribir")?.checked || false;
+  const boton = document.getElementById("eli-auto-guardar");
+  if (boton.disabled) return;
+  const ronda = document.getElementById("eli-auto-ronda").value;
+  const fecha = document.getElementById("eli-auto-fecha").value;
+  const horaInicio = document.getElementById("eli-auto-hora-inicio").value;
+  const horaFin = document.getElementById("eli-auto-hora-fin").value;
+  const duracion = Number(document.getElementById("eli-auto-duracion").value);
+  const cancha = document.getElementById("eli-auto-cancha").value.trim();
+  const sobrescribir = document.getElementById("eli-auto-sobrescribir").checked;
+  const aMinutos = (hora) => {
+    const [horas, minutos] = hora.split(":").map(Number);
+    return horas * 60 + minutos;
+  };
+  const inicio = aMinutos(horaInicio);
+  const limite = aMinutos(horaFin);
 
-  if (!fecha) {
-    mostrarNotificacion("Selecciona una fecha de inicio", "warning");
+  if (!fecha || !horaInicio || !horaFin || !Number.isInteger(duracion) ||
+      duracion < 10 || duracion > 300 || inicio + duracion > limite) {
+    mostrarNotificacion("Indica una fecha y un horario que permita al menos un partido de 10 a 300 minutos", "warning");
     return;
   }
 
-  // Obtener todos los cruces, ordenados por ronda y partido
-  const crucesPendientes = [...eliminatoriaState.cruces]
-    .filter((c) => c.id && (sobrescribir || !c.fecha_partido))
-    .sort((a, b) => Number(a.ronda) - Number(b.ronda) || Number(a.partido_numero) - Number(b.partido_numero));
-
-  if (!crucesPendientes.length) {
-    mostrarNotificacion("No hay partidos pendientes de programar", "info");
+  const cruces = obtenerRondasDisponiblesJornadaPlayoff().find((item) => item.ronda === ronda)?.cruces || [];
+  const pendientes = cruces.filter((cruce) => esCruceProgramable(cruce) &&
+    cruce.equipo_local_id && cruce.equipo_visitante_id &&
+    (sobrescribir || !cruce.fecha_partido || !cruce.hora_partido)
+  );
+  if (!pendientes.length) {
+    mostrarNotificacion("No hay cruces por programar en esta ronda", "info");
     return;
   }
 
-  // Convertir hora a minutos desde medianoche
-  const toMinutes = (hStr) => {
-    const [h, m] = hStr.split(":").map(Number);
-    return h * 60 + (m || 0);
-  };
-  const toHoraStr = (min) => {
-    const h = Math.floor(min / 60) % 24;
-    const m = min % 60;
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-  };
+  const canchaNormalizada = cancha.toLowerCase();
+  const reservados = new Map(eliminatoriaState.cruces.filter((cruce) =>
+    cruce.fecha_partido && cruce.hora_partido &&
+    (!canchaNormalizada || !cruce.cancha || cruce.cancha.trim().toLowerCase() === canchaNormalizada)
+  ).map((cruce) => [cruce.id, {
+    fecha: String(cruce.fecha_partido).slice(0, 10),
+    inicio: aMinutos(cruce.hora_partido),
+  }]));
 
+  const dia = new Date(`${fecha}T00:00:00Z`);
   let fechaActual = fecha;
-  let minutosActuales = toMinutes(horaInicioStr);
-  const minutosLimite = toMinutes(horaFinStr);
+  let minutos = inicio;
+  let guardados = 0;
+  const fallidos = [];
+  boton.disabled = true;
+  try {
+    for (const cruce of pendientes) {
+      const horarioAnterior = reservados.get(cruce.id);
+      reservados.delete(cruce.id);
+      while (true) {
+        if (minutos + duracion > limite) {
+          dia.setUTCDate(dia.getUTCDate() + 1);
+          fechaActual = dia.toISOString().slice(0, 10);
+          minutos = inicio;
+        }
+        const reserva = [...reservados.values()].find((item) =>
+          item.fecha === fechaActual && minutos < item.inicio + duracion && minutos + duracion > item.inicio
+        );
+        if (!reserva) break;
+        minutos = reserva.inicio + duracion;
+      }
 
-  const avanzarDia = () => {
-    const d = new Date(`${fechaActual}T12:00:00`);
-    d.setDate(d.getDate() + 1);
-    const yy = d.getFullYear();
-    const mo = String(d.getMonth() + 1).padStart(2, "0");
-    const dy = String(d.getDate()).padStart(2, "0");
-    fechaActual = `${yy}-${mo}-${dy}`;
-    minutosActuales = toMinutes(horaInicioStr);
-  };
-
-  let errores = 0;
-  for (const c of crucesPendientes) {
-    // Si se pasa del horario limite, avanzar al siguiente día
-    if (minutosActuales + duracion > minutosLimite) {
-      avanzarDia();
+      const hora = String(Math.floor(minutos / 60)).padStart(2, "0");
+      const minuto = String(minutos % 60).padStart(2, "0");
+      try {
+        await ApiClient.put(`/eliminatorias/${cruce.id}/programar`, {
+          fecha_partido: fechaActual,
+          hora_partido: `${hora}:${minuto}:00`,
+          cancha: cancha || cruce.cancha || null,
+        });
+        guardados++;
+      } catch {
+        fallidos.push(formatearEtiquetaPartidoEliminatoria(ronda, cruce.partido_numero));
+        if (horarioAnterior) reservados.set(cruce.id, horarioAnterior);
+      }
+      minutos += duracion;
     }
-    const horaAsignada = toHoraStr(minutosActuales);
-    try {
-      await ApiClient.put(`/eliminatorias/${c.id}/programar`, {
-        fecha_partido: fechaActual,
-        hora_partido: `${horaAsignada}:00`,
-        cancha: cancha || null,
-      });
-    } catch {
-      errores++;
+
+    cerrarModalAutoProgEli();
+    await cargarLlaveEliminatoria();
+    if (fallidos.length) {
+      mostrarNotificacion(`Programados: ${guardados}. Revisa estos cruces: ${fallidos.join(", ")}`, "warning");
+    } else {
+      mostrarNotificacion(`${guardados} partido(s) programado(s) en ${formatearRonda(ronda)}`, "success");
     }
-    minutosActuales += duracion;
-  }
-
-  cerrarModalAutoProgEli();
-  await cargarLlaveEliminatoria();
-  renderBracket();
-
-  if (errores) {
-    mostrarNotificacion(`Programados con ${errores} error(es)`, "warning");
-  } else {
-    mostrarNotificacion(`${crucesPendientes.length} partidos programados correctamente`, "success");
+  } finally {
+    boton.disabled = false;
   }
 }
 

@@ -1,3 +1,10 @@
+## 2026-12-11 - Programación de eliminatorias por ronda
+
+- El panel permite programar en bloque los cruces confirmados de una ronda. Conserva horarios completos por defecto, valida el intervalo diario y evita los horarios ocupados en la misma llave y cancha usando la duración indicada.
+- El guardado individual carga los valores del cruce, valida el acceso a su campeonato y protege los cruces con resultado y los partidos en curso o cerrados. Si se crea un partido al programar, se enlaza al cruce en la misma transacción.
+- La [guía operativa](GUIA_OPERATIVA_CLIENTE_LT_C.md#armar-y-programar-las-eliminatorias) explica cómo generar la llave, programar y revisar cada ronda.
+- QA pendiente en una categoría real antes de publicar su calendario.
+
 ## 2026-12-04 - Cierre del día y pendientes para continuar
 
 ### Estado al cerrar

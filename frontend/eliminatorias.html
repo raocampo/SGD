@@ -373,8 +373,12 @@
             </div>
             <div class="modal-body">
               <p style="font-size:.875rem;color:#555;margin-bottom:1rem;">
-                Asigna automáticamente fecha y hora a los partidos pendientes del bracket, empezando desde la fecha y hora indicadas.
+                Agenda los cruces con ambos equipos confirmados. Si se llena el horario, la programación continúa al día siguiente.
               </p>
+              <div class="form-group">
+                <label for="eli-auto-ronda">Ronda</label>
+                <select id="eli-auto-ronda" class="form-control"></select>
+              </div>
               <div class="form-group">
                 <label for="eli-auto-fecha">Fecha de inicio</label>
                 <input type="date" id="eli-auto-fecha" class="form-control" />
@@ -391,11 +395,11 @@
               </div>
               <div class="form-group">
                 <label for="eli-auto-duracion">Duración por partido (min)</label>
-                <input type="number" id="eli-auto-duracion" class="form-control" value="90" min="10" max="300" step="5" />
+                <input type="number" id="eli-auto-duracion" class="form-control" value="90" min="10" max="300" step="1" />
               </div>
               <div class="form-group">
                 <label for="eli-auto-cancha">Cancha / Lugar</label>
-                <input type="text" id="eli-auto-cancha" class="form-control" placeholder="Ej: Estadio Municipal" />
+                <input type="text" id="eli-auto-cancha" class="form-control" maxlength="100" placeholder="Ej: Estadio Municipal" />
               </div>
               <div class="form-group">
                 <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;">
@@ -406,7 +410,7 @@
             </div>
             <div class="modal-footer">
               <button class="btn btn-secondary" type="button" onclick="cerrarModalAutoProgEli()">Cancelar</button>
-              <button class="btn btn-primary" type="button" onclick="ejecutarAutoProgEli()">
+              <button class="btn btn-primary" type="button" id="eli-auto-guardar" onclick="ejecutarAutoProgEli()">
                 <i class="fas fa-calendar-check"></i> Programar
               </button>
             </div>

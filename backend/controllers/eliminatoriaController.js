@@ -414,16 +414,23 @@ const eliminatoriaController = {
 
   programarSlot: async (req, res) => {
     try {
-      const slotId = parseInt(req.params.id, 10);
-      if (!Number.isFinite(slotId)) {
+      const slotId = Number(req.params.id);
+      if (!Number.isSafeInteger(slotId) || slotId <= 0) {
         return res.status(400).json({ error: "id inválido" });
       }
+      const { rows: [slot] } = await pool.query(
+        "SELECT evento_id FROM partidos_eliminatoria WHERE id = $1",
+        [slotId]
+      );
+      if (!slot) return res.status(404).json({ error: "Cruce no encontrado" });
+      if (!(await validarAccesoEventoGestion(req, res, slot.evento_id))) return;
+
       const { fecha_partido, hora_partido, cancha } = req.body || {};
       const result = await Eliminatoria.programarSlot(slotId, { fecha_partido, hora_partido, cancha });
       res.json(result);
     } catch (error) {
       console.error("Error programando slot:", error);
-      res.status(500).json({ error: error.message || "No se pudo programar el partido" });
+      res.status(error.statusCode || 500).json({ error: error.message || "No se pudo programar el partido" });
     }
   },
 
