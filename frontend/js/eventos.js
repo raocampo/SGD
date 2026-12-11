@@ -53,6 +53,7 @@ function formatearPlantillaPlayoff(valor) {
   const key = String(valor || "estandar").toLowerCase();
   if (key === "balanceada_8vos") return "Evitar reencuentros tempranos de grupo (balanceada)";
   if (key === "manual_asistida") return "Manual asistida (definir P1..Pn)";
+  if (key === "interempresarial_12vos") return "Interempresarial (24 equipos, fixture oficial)";
   if (key === "mejores_perdedores_12vos") return "Mejores perdedores (24 -> 12vos -> 8vos)";
   return "Estándar";
 }
@@ -911,6 +912,7 @@ async function editarEvento(id) {
           { value: "balanceada_8vos", label: "Evitar reencuentros tempranos de grupo (balanceada)" },
           { value: "manual_asistida", label: "Manual asistida (definir P1..Pn)" },
           { value: "mejores_perdedores_12vos", label: "Mejores perdedores (24 -> 12vos -> 8vos)" },
+          { value: "interempresarial_12vos", label: "Interempresarial (24 equipos, fixture oficial)" },
         ],
       },
       {

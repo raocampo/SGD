@@ -44,6 +44,23 @@ Entregar una guia practica para operar LT&C (Loja Torneos & Competencias) en un 
 7. Verifica los horarios en **Jornada del playoff** o **Abrir en partidos**. El cálculo usa la duración indicada para detectar horarios ocupados por cruces de la misma llave en la cancha elegida. Comprueba la disponibilidad de la cancha frente a otros torneos, categorías y jornadas antes de publicar.
 8. Registra los resultados en **Planilla**, con penales cuando corresponda. Revisa qué equipos avanzaron y repite la programación en la siguiente ronda.
 
+### Fixture de la Liga Interempresarial
+
+En la categoría del torneo, abre **Configuración de llave**. Si la configuración ya está guardada con seis clasificados y cruces entre grupos, puedes cambiar la plantilla en **Categorías → Editar categoría** para conservar las selecciones manuales y las reclasificaciones. Si necesitas desbloquear los demás campos, **Reiniciar configuración** también limpia esas selecciones y reclasificaciones.
+
+Selecciona **Desde fase de grupos**, **6 por grupo**, **Cruces entre grupos** e **Interempresarial (24 equipos, fixture oficial)**. Marca **Sí** en **Tercer y cuarto puesto**. Guarda y pulsa **Cargar llave** para comparar la proyección con el fixture. Luego pulsa **Generar / Regenerar llave** y programa los partidos desde **Playoff / Llave**.
+
+| Partido de doceavos | Cruce | Partido de doceavos | Cruce |
+| --- | --- | --- | --- |
+| P1 | 1A vs 6D | P2 | 1B vs 6C |
+| P3 | 3C vs 4B | P4 | 3D vs 4A |
+| P5 | 2B vs 5C | P6 | 2A vs 5D |
+| P7 | 2D vs 5A | P8 | 2C vs 5B |
+| P9 | 3A vs 4D | P10 | 3B vs 4C |
+| P11 | 1C vs 6B | P12 | 1D vs 6A |
+
+En octavos, P1, P2, P7 y P8 reciben a MP1, MP2, MP3 y MP4, respectivamente. **GP** indica el ganador del partido de la ronda anterior. **PP** identifica a los perdedores de semifinales en el partido por el tercer puesto. La plantilla se aplica al crear la llave y conserva una llave ya generada.
+
 ## Operacion diaria en competencia
 1. Antes de la jornada:
    - verificar partidos y canchas en `Partidos`.

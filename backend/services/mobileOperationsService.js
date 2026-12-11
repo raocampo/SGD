@@ -136,6 +136,7 @@ function normalizarPlayoffPlantillaMovil(value, fallback = "estandar") {
     balanceada_8vos: "balanceada_8vos",
     manual_asistida: "manual_asistida",
     mejores_perdedores_12vos: "mejores_perdedores_12vos",
+    interempresarial_12vos: "interempresarial_12vos",
   };
   return map[raw] || null;
 }

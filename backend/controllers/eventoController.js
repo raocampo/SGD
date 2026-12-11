@@ -138,6 +138,7 @@ function normalizarPlayoffPlantilla(value, fallback = "estandar") {
     manual_asistido: "manual_asistida",
     mejores_perdedores: "mejores_perdedores_12vos",
     mejores_perdedores_12vos: "mejores_perdedores_12vos",
+    interempresarial_12vos: "interempresarial_12vos",
     mejores_perdedores_24: "mejores_perdedores_12vos",
   };
   return map[raw] || null;
@@ -569,7 +570,7 @@ const eventoController = {
         !playoffPlantilla
       ) {
         return res.status(400).json({
-          error: "playoff_plantilla invalida. Usa: estandar, balanceada_8vos, manual_asistida o mejores_perdedores_12vos.",
+          error: "playoff_plantilla invalida. Usa: estandar, balanceada_8vos, manual_asistida, mejores_perdedores_12vos o interempresarial_12vos.",
         });
       }
       if (
@@ -904,7 +905,7 @@ const eventoController = {
           const plantilla = normalizarPlayoffPlantilla(v, null);
           if (v !== null && v !== "" && !plantilla) {
             return res.status(400).json({
-              error: "playoff_plantilla invalida. Usa: estandar, balanceada_8vos, manual_asistida o mejores_perdedores_12vos.",
+              error: "playoff_plantilla invalida. Usa: estandar, balanceada_8vos, manual_asistida, mejores_perdedores_12vos o interempresarial_12vos.",
             });
           }
           campos.push(`${k} = $${i}`);

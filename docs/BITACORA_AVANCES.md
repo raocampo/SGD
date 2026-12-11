@@ -1,3 +1,9 @@
+## 2026-12-11 - Fixture de la Liga Interempresarial
+
+- Se agregó la plantilla **Interempresarial (24 equipos, fixture oficial)** para seis clasificados de cada grupo A–D. Reproduce el orden, la localía y las fuentes de avance del fixture desde doceavos hasta la final, con tercer puesto opcional.
+- La proyección y la llave generada comparten el armado. La gráfica exportable incluye doceavos y usa los enlaces entre cruces para trazar el avance.
+- Las pruebas verifican los doce cruces, los enlaces de todas las rondas, la ubicación de los cuatro mejores perdedores y la compatibilidad con la plantilla genérica. Queda pendiente la validación en una categoría real.
+
 ## 2026-12-11 - Programación de eliminatorias por ronda
 
 - El panel permite programar en bloque los cruces confirmados de una ronda. Conserva horarios completos por defecto, valida el intervalo diario y evita los horarios ocupados en la misma llave y cancha usando la duración indicada.

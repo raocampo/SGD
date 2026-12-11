@@ -100,7 +100,7 @@ const eliminatoriaController = {
       res.json({ ok: true, ...config });
     } catch (error) {
       console.error("Error guardando configuración playoff:", error);
-      res.status(500).json({
+      res.status(error.statusCode || 500).json({
         error: error.message || "No se pudo guardar la configuración playoff",
       });
     }
@@ -229,9 +229,13 @@ const eliminatoriaController = {
         cantidad_equipos: ev.eliminatoria_equipos || null,
       });
 
-      // Solo lo necesario para dibujar: sin ids reales ni partidos enlazados.
-      const partidos = (generado?.partidos || []).map((p, idx) => ({
-        id: -(idx + 1),
+      // Usa IDs sintéticos también para los enlaces entre cruces.
+      const slots = generado?.partidos || [];
+      const idsProyectados = new Map(slots.map((slot, idx) => [slot.id, -(idx + 1)]));
+      const partidos = slots.map((p) => ({
+        id: idsProyectados.get(p.id),
+        slot_local_id: idsProyectados.get(p.slot_local_id) ?? null,
+        slot_visitante_id: idsProyectados.get(p.slot_visitante_id) ?? null,
         proyectado: true,
         ronda: p.ronda,
         partido_numero: p.partido_numero,
@@ -317,10 +321,7 @@ const eliminatoriaController = {
       });
     } catch (error) {
       console.error("Error generando bracket:", error);
-      res.status(500).json({
-        error: "Error generando bracket",
-        detalle: error.message,
-      });
+      res.status(error.statusCode || 500).json({ error: error.message || "No se pudo generar la llave" });
     }
   },
 

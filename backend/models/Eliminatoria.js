@@ -30,6 +30,28 @@ const RONDAS_POR_EQUIPOS = {
   32: ["16vos", "8vos", "4tos", "semifinal", "final"],
 };
 const PLANTILLA_MEJORES_PERDEDORES_12VOS = "mejores_perdedores_12vos";
+const PLANTILLA_INTEREMPRESARIAL = "interempresarial_12vos";
+const CRUCES_INTEREMPRESARIAL = [
+  ["1A", "6D"], ["1B", "6C"], ["3C", "4B"], ["3D", "4A"],
+  ["2B", "5C"], ["2A", "5D"], ["2D", "5A"], ["2C", "5B"],
+  ["3A", "4D"], ["3B", "4C"], ["1C", "6B"], ["1D", "6A"],
+];
+const OCTAVOS_INTEREMPRESARIAL = [
+  { partido: 1, winnerA: 1, mp: 1 },
+  { partido: 2, winnerA: 2, mp: 2 },
+  { partido: 3, winnerA: 3, winnerB: 5 },
+  { partido: 4, winnerA: 4, winnerB: 6 },
+  { partido: 5, winnerA: 7, winnerB: 9 },
+  { partido: 6, winnerA: 8, winnerB: 10 },
+  { partido: 7, winnerA: 11, mp: 3 },
+  { partido: 8, winnerA: 12, mp: 4 },
+];
+const FUENTES_INTEREMPRESARIAL = {
+  "4tos": [[1, 3], [2, 4], [5, 7], [6, 8]],
+  semifinal: [[1, 3], [2, 4]],
+  final: [[1, 2]],
+};
+
 const obtenerFairPlayEventoInterno = tablaInternals?.obtenerFairPlayEventoInterno;
 
 class Eliminatoria {
@@ -1135,6 +1157,9 @@ class Eliminatoria {
     plantillaLlave = "estandar",
     clasificadosPorGrupo = null
   ) {
+    if (plantillaLlave === PLANTILLA_INTEREMPRESARIAL) {
+      return [["A", "D"], ["B", "C"]];
+    }
     const canonicos = this.normalizarCrucesBalanceadosCanonicos(
       letrasGrupos,
       plantillaLlave,
@@ -1175,12 +1200,24 @@ class Eliminatoria {
       mejores_perdedores: PLANTILLA_MEJORES_PERDEDORES_12VOS,
       mejores_perdedores_12vos: PLANTILLA_MEJORES_PERDEDORES_12VOS,
       mejores_perdedores_24: PLANTILLA_MEJORES_PERDEDORES_12VOS,
+      [PLANTILLA_INTEREMPRESARIAL]: PLANTILLA_INTEREMPRESARIAL,
     };
     return map[plantilla] || fallback;
   }
 
   static usaPlantillaMejoresPerdedores12vos(value) {
-    return this.normalizarPlantillaLlaveInput(value, "estandar") === PLANTILLA_MEJORES_PERDEDORES_12VOS;
+    return [PLANTILLA_MEJORES_PERDEDORES_12VOS, PLANTILLA_INTEREMPRESARIAL]
+      .includes(this.normalizarPlantillaLlaveInput(value, "estandar"));
+  }
+
+  static validarFormatoInterempresarial(origen, metodo, clasificadosPorGrupo, letras) {
+    if (origen !== "grupos" || metodo !== "cruces_grupos" || clasificadosPorGrupo !== 6 ||
+        [...letras].sort().join(",") !== "A,B,C,D") {
+      throw Object.assign(
+        new Error("La plantilla Interempresarial requiere los grupos A, B, C y D, seis clasificados por grupo y Cruces entre grupos."),
+        { statusCode: 400 }
+      );
+    }
   }
 
   static normalizarFuenteSlotInput(value, fallback = "ganador") {
@@ -1328,6 +1365,9 @@ class Eliminatoria {
       const letras = grupos
         .map((grupo) => String(grupo?.letra_grupo || "").toUpperCase().trim())
         .filter(Boolean);
+      if (plantillaLlave === PLANTILLA_INTEREMPRESARIAL) {
+        this.validarFormatoInterempresarial(origen, metodoClasificacion, clasificadosPorGrupo, letras);
+      }
       const crucesGrupos =
         origen === "grupos" && metodoClasificacion === "cruces_grupos"
           ? this.normalizarCrucesPlayoffInput(
@@ -2218,6 +2258,13 @@ class Eliminatoria {
     }
 
     const plantilla = this.normalizarPlantillaLlaveInput(plantillaLlave, "estandar");
+    if (plantilla === PLANTILLA_INTEREMPRESARIAL) {
+      return CRUCES_INTEREMPRESARIAL.flat().map((seed_ref) => {
+        const posicion = Number(seed_ref[0]);
+        const clasificado = mapGrupo.get(seed_ref[1])?.find((row) => Number(row.slot_posicion) === posicion);
+        return { equipo_id: clasificado?.equipo_id ? Number(clasificado.equipo_id) : null, seed_ref };
+      });
+    }
     if (plantilla === "balanceada_8vos") {
       const balanceado = this.construirSembradoCrucesGruposBalanceado16(mapGrupo, crucesGrupos);
       if (Array.isArray(balanceado) && balanceado.length) {
@@ -2611,6 +2658,9 @@ class Eliminatoria {
         null,
         conn
       );
+      if (plantillaLlave === PLANTILLA_INTEREMPRESARIAL) {
+        throw new Error("La plantilla Interempresarial define todas las rondas. Úsala al generar una llave nueva.");
+      }
       const capacidadPrimeraRonda = primeraRonda.length * 2;
       const sembradoEsperado = esperado.slice(0, capacidadPrimeraRonda);
       if (sembradoEsperado.length !== capacidadPrimeraRonda) {
@@ -3784,7 +3834,8 @@ class Eliminatoria {
     rondas = [],
     slotsAnteriores = [],
     incluirTercerPuesto = false,
-    db = pool
+    db = pool,
+    fuentesPorRonda = null
   ) {
     const slotsPorRonda = new Map();
     let previos = Array.isArray(slotsAnteriores) ? [...slotsAnteriores] : [];
@@ -3792,18 +3843,22 @@ class Eliminatoria {
       const partidosEnRonda = Math.floor(previos.length / 2);
       const slotsRonda = [];
       for (let p = 0; p < partidosEnRonda; p += 1) {
+        const [local, visitante] = fuentesPorRonda?.[ronda]?.[p] || [p * 2 + 1, p * 2 + 2];
         const slot = await this.crearSlot(
           evento_id,
           ronda,
           p + 1,
           null,
           null,
-          previos[p * 2]?.id || null,
-          previos[p * 2 + 1]?.id || null,
+          previos[local - 1]?.id || null,
+          previos[visitante - 1]?.id || null,
           "ganador",
           "ganador",
           db
         );
+        if (fuentesPorRonda) {
+          await this.guardarReferenciasSlot(slot.id, `GP${local}`, `GP${visitante}`, db);
+        }
         slotsRonda.push(slot);
       }
       slotsPorRonda.set(ronda, slotsRonda);
@@ -3825,11 +3880,21 @@ class Eliminatoria {
           "perdedor",
           db
         );
+        if (fuentesPorRonda) await this.guardarReferenciasSlot(slot.id, "PP1", "PP2", db);
         slotsPorRonda.set("tercer_puesto", [slot]);
       }
     }
 
     return slotsPorRonda;
+  }
+
+  static async guardarReferenciasSlot(id, local, visitante, db) {
+    await db.query(
+      `UPDATE partidos_eliminatoria
+       SET seed_local_ref = $1, seed_visitante_ref = $2, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $3`,
+      [local, visitante, id]
+    );
   }
 
   static async generarBracketPlantillaMejoresPerdedores12vos(
@@ -3840,10 +3905,10 @@ class Eliminatoria {
   ) {
     await this.asegurarEsquema(db);
     const incluirTercerPuesto = this.normalizarBooleanInput(opciones?.incluir_tercer_puesto, false);
-    const sembrados = this.normalizarEntradasSembrado(entradasSembrado).filter((entry) =>
-      Number.isFinite(Number(entry?.equipo_id))
-    );
-    if (sembrados.length !== 24) {
+    const interempresarial = opciones.plantilla_llave === PLANTILLA_INTEREMPRESARIAL;
+    const sembrados = this.normalizarEntradasSembrado(entradasSembrado)
+      .filter((entry) => entry.equipo_id > 0);
+    if (sembrados.length !== 24 || new Set(sembrados.map(({ equipo_id }) => equipo_id)).size !== 24) {
       throw new Error(
         "La plantilla 'Mejores perdedores (24 -> 12vos -> 8vos)' requiere exactamente 24 clasificados."
       );
@@ -3891,7 +3956,7 @@ class Eliminatoria {
       );
     }
 
-    const octavosPairings = [
+    const octavosPairings = interempresarial ? OCTAVOS_INTEREMPRESARIAL : [
       { partido: 1, winnerA: 1, mp: 4 },
       { partido: 2, winnerA: 2, mp: 3 },
       { partido: 3, winnerA: 3, mp: 2 },
@@ -3916,19 +3981,12 @@ class Eliminatoria {
         db
       );
       slots8vos.push(slot);
-      await db.query(
-        `
-          UPDATE partidos_eliminatoria
-          SET seed_local_ref = $1,
-              seed_visitante_ref = $2,
-              updated_at = CURRENT_TIMESTAMP
-          WHERE id = $3
-        `,
-        [
-          `W12-${pairing.winnerA}`,
-          pairing.winnerB ? `W12-${pairing.winnerB}` : `MP${pairing.mp}`,
-          slot.id,
-        ]
+      const prefijo = interempresarial ? "GP" : "W12-";
+      await this.guardarReferenciasSlot(
+        slot.id,
+        `${prefijo}${pairing.winnerA}`,
+        pairing.winnerB ? `${prefijo}${pairing.winnerB}` : `MP${pairing.mp}`,
+        db
       );
     }
 
@@ -3937,7 +3995,8 @@ class Eliminatoria {
       ["4tos", "semifinal", "final"],
       slots8vos,
       incluirTercerPuesto,
-      db
+      db,
+      interempresarial ? FUENTES_INTEREMPRESARIAL : null
     );
 
     return this.obtenerPorEvento(evento_id, db);
@@ -3950,7 +4009,12 @@ class Eliminatoria {
       return { aplicado: false, motivo: "plantilla_no_aplica" };
     }
 
-    const partidos = await this.obtenerPorEvento(evento_id, db);
+    const { rows: partidos } = await db.query(
+      `SELECT pe.*, p.estado FROM partidos_eliminatoria pe
+       LEFT JOIN partidos p ON p.id = pe.partido_id
+       WHERE pe.evento_id = $1 AND pe.ronda IN ('12vos', '8vos')`,
+      [evento_id]
+    );
     const doceavos = partidos
       .filter((row) => String(row?.ronda || "").toLowerCase() === "12vos")
       .sort((a, b) => Number(a?.partido_numero || 0) - Number(b?.partido_numero || 0));
@@ -3986,11 +4050,7 @@ class Eliminatoria {
       return { aplicado: false, motivo: "sin_slots_mejor_perdedor" };
     }
 
-    const rondaSiguienteIniciada = octavos.some((slot) => {
-      const rl = Number.parseInt(slot?.resultado_local, 10);
-      const rv = Number.parseInt(slot?.resultado_visitante, 10);
-      return Number.isFinite(rl) || Number.isFinite(rv) || Number.isFinite(Number.parseInt(slot?.ganador_id, 10));
-    });
+    const rondaSiguienteIniciada = octavos.some((slot) => this.slotTieneActividadCompetitiva(slot));
     if (rondaSiguienteIniciada) {
       return { aplicado: false, motivo: "ronda_siguiente_iniciada" };
     }
@@ -4163,6 +4223,19 @@ class Eliminatoria {
         clasificadosPorGrupo,
         client
       );
+      if (plantillaLlave === PLANTILLA_INTEREMPRESARIAL) {
+        const letras = clasificadosData.grupos.map((grupo) => String(grupo.grupo_letra).trim().toUpperCase());
+        this.validarFormatoInterempresarial("grupos", metodo, clasificadosPorGrupo, letras);
+        if (!opciones.simular) {
+          await client.query("SELECT id FROM eventos WHERE id = $1 FOR UPDATE", [evento_id]);
+          const existente = await client.query(
+            "SELECT 1 FROM partidos_eliminatoria WHERE evento_id = $1 LIMIT 1", [evento_id]
+          );
+          if (existente.rowCount) {
+            throw Object.assign(new Error("Ya hay una llave generada. La plantilla Interempresarial se aplica al crear una llave nueva."), { statusCode: 409 });
+          }
+        }
+      }
       const reclasPendientes = Array.isArray(clasificadosData?.reclasificaciones)
         ? clasificadosData.reclasificaciones.filter(
             (row) => String(row?.estado || "pendiente").toLowerCase() !== "resuelto"
@@ -4236,6 +4309,7 @@ class Eliminatoria {
             evento_id,
             entradas,
             {
+              plantilla_llave: plantillaLlave,
               incluir_tercer_puesto: incluirTercerPuesto,
             },
             client

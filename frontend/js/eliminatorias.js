@@ -124,6 +124,7 @@ function formatearPlantillaLlaveEliminatoria(valor) {
   const key = String(valor || "estandar").toLowerCase();
   if (key === "balanceada_8vos") return "Evitar reencuentros tempranos de grupo (balanceada)";
   if (key === "manual_asistida") return "Manual asistida (definir P1..Pn)";
+  if (key === "interempresarial_12vos") return "Interempresarial (24 equipos, fixture oficial)";
   if (key === "mejores_perdedores_12vos") return "Mejores perdedores (24 -> 12vos -> 8vos)";
   return "Estándar";
 }
@@ -1960,10 +1961,13 @@ function actualizarUIPlayoffPorOrigen() {
   const wrapTercer = document.getElementById("eli-wrap-tercer-puesto");
 
   const usaGrupos = origen === "grupos";
+  const usaInterempresarial = plantillaLlave === "interempresarial_12vos";
+  const ayudaInterempresarial = document.getElementById("eli-ayuda-interempresarial");
+  if (ayudaInterempresarial) ayudaInterempresarial.hidden = !usaGrupos || !usaInterempresarial;
   const usaManual = usaGrupos && metodoGrupos === "cruces_grupos" && plantillaLlave === "manual_asistida";
   if (wrapClasificados) wrapClasificados.style.display = usaGrupos ? "" : "none";
   if (wrapMetodo) wrapMetodo.style.display = usaGrupos ? "" : "none";
-  if (wrapCruces) wrapCruces.style.display = usaGrupos && metodoGrupos === "cruces_grupos" && !usaManual ? "" : "none";
+  if (wrapCruces) wrapCruces.style.display = usaGrupos && metodoGrupos === "cruces_grupos" && !usaManual && !usaInterempresarial ? "" : "none";
   if (wrapManual) wrapManual.style.display = usaManual ? "" : "none";
   if (wrapPlantilla) wrapPlantilla.style.display = usaGrupos ? "" : "none";
   if (wrapTercer) {
@@ -1978,7 +1982,7 @@ function actualizarUIPlayoffPorOrigen() {
   if (plantillaSel) plantillaSel.disabled = eliminatoriaState.configuracionPlayoff?.configuracion?.guardada === true;
   if (tercerSel) tercerSel.disabled = eliminatoriaState.configuracionPlayoff?.configuracion?.guardada === true;
 
-  if (usaGrupos && metodoGrupos === "cruces_grupos" && !usaManual) {
+  if (usaGrupos && metodoGrupos === "cruces_grupos" && !usaManual && !usaInterempresarial) {
     renderConfiguracionCruces();
   } else {
     renderVistaPreviaCruces([]);
@@ -2056,6 +2060,7 @@ function obtenerCrucesConfigurados() {
   const clasificados = obtenerClasificadosPorGrupoActual();
   const letras = [...eliminatoriaState.gruposEvento];
 
+  if (plantillaLlave === "interempresarial_12vos") return [["A", "D"], ["B", "C"]];
   if (plantillaLlave === "balanceada_8vos") {
     return obtenerCrucesPorDefecto(letras, plantillaLlave, clasificados);
   }
@@ -2834,7 +2839,16 @@ function renderPlantillaNodeEliminatoria(partido, { compact = false } = {}) {
   `;
 }
 
+function esLlaveInterempresarial(columnas) {
+  const doceavos = columnas.find((col) => col.ronda === "12vos");
+  const octavos = columnas.find((col) => col.ronda === "8vos");
+  const fuente = doceavos?.cruces.find((cruce) => Number(cruce.partido_numero) === 5);
+  const cruce = octavos?.cruces.find((cruce) => Number(cruce.partido_numero) === 3);
+  return Boolean(fuente && cruce && Number(cruce.slot_visitante_id) === Number(fuente.id));
+}
+
 function esLayoutEspecial16(columnas = []) {
+  if (esLlaveInterempresarial(columnas)) return false;
   const ronda8vos = columnas.find((col) => String(col?.ronda || "").toLowerCase() === "8vos");
   const ronda4tos = columnas.find((col) => String(col?.ronda || "").toLowerCase() === "4tos");
   const rondaSemis = columnas.find((col) => String(col?.ronda || "").toLowerCase() === "semifinal");
@@ -3345,11 +3359,12 @@ function renderPosterPublicacion(columnas = []) {
   zona?.classList.remove("is-preview-style");
 
   cont.style.setProperty("--eli-round-count", String(columnas.length));
+  const interempresarial = esLlaveInterempresarial(columnas);
   const baseGapRem = 1.1;
   const cardHeightRem = 7.6;
   const gapByRound = [baseGapRem];
   const offsetByRound = [0];
-  for (let idx = 1; idx < columnas.length; idx += 1) {
+  for (let idx = 1; !interempresarial && idx < columnas.length; idx += 1) {
     gapByRound[idx] = gapByRound[idx - 1] * 2 + cardHeightRem;
     offsetByRound[idx] = offsetByRound[idx - 1] + (cardHeightRem + gapByRound[idx - 1]) / 2;
   }
@@ -3360,7 +3375,7 @@ function renderPosterPublicacion(columnas = []) {
       const gapRem = gapByRound[idx] ?? baseGapRem;
       const offsetRem = offsetByRound[idx] ?? 0;
       const cards = (col.cruces || [])
-        .map((c, matchIdx) => {
+        .map((c) => {
           const local = c.equipo_local_nombre || "Por definir";
           const visita = c.equipo_visitante_nombre || "Por definir";
           const localLogo = normalizarLogoUrl(c.equipo_local_logo || null);
@@ -3370,7 +3385,8 @@ function renderPosterPublicacion(columnas = []) {
           const seedL = c.seed_local_ref ? `<small>${escapeHtml(c.seed_local_ref)}</small>` : "";
           const seedV = c.seed_visitante_ref ? `<small>${escapeHtml(c.seed_visitante_ref)}</small>` : "";
           return `
-            <article class="eli-export-match" data-round-idx="${idx}" data-match-idx="${matchIdx}">
+            <article class="eli-export-match" data-match-id="${Number(c.id)}"
+              data-slot-local="${Number(c.slot_local_id) || ""}" data-slot-visitante="${Number(c.slot_visitante_id) || ""}">
               <header>${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, c.partido_numero))}</header>
               <div class="eli-export-team">
                 <span class="eli-export-team-meta">
@@ -3404,19 +3420,20 @@ function renderPosterPublicacion(columnas = []) {
                   const rl = Number.isFinite(Number(c.resultado_local)) ? Number(c.resultado_local) : "-";
                   const rv = Number.isFinite(Number(c.resultado_visitante)) ? Number(c.resultado_visitante) : "-";
                   return `
-                    <article class="eli-export-match is-compact">
+                    <article class="eli-export-match is-compact"
+                      data-slot-local="${Number(c.slot_local_id) || ""}" data-slot-visitante="${Number(c.slot_visitante_id) || ""}">
                       <header>${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, c.partido_numero))}</header>
                       <div class="eli-export-team">
                         <span class="eli-export-team-meta">
                           ${renderEquipoLogo(localLogo, local, "eli-export-team-logo")}
-                          <span>${escapeHtml(local)}</span>
+                          <span>${c.seed_local_ref ? `<small>${escapeHtml(c.seed_local_ref)}</small> ` : ""}${escapeHtml(local)}</span>
                         </span>
                         <strong>${escapeHtml(rl)}</strong>
                       </div>
                       <div class="eli-export-team">
                         <span class="eli-export-team-meta">
                           ${renderEquipoLogo(visitaLogo, visita, "eli-export-team-logo")}
-                          <span>${escapeHtml(visita)}</span>
+                          <span>${c.seed_visitante_ref ? `<small>${escapeHtml(c.seed_visitante_ref)}</small> ` : ""}${escapeHtml(visita)}</span>
                         </span>
                         <strong>${escapeHtml(rv)}</strong>
                       </div>
@@ -3595,9 +3612,16 @@ function renderConectoresExport() {
     const color = roundIdx === rounds.length - 2 ? "#9f1239" : "#8ea3bc";
     const strokeWidth = roundIdx === rounds.length - 2 ? 3.4 : 2.6;
 
-    matches.forEach((match, idx) => {
-      const target = nextMatches[Math.floor(idx / 2)] || null;
-      if (!target) return;
+    const usaFuentes = nextMatches.some((match) => match.dataset.slotLocal || match.dataset.slotVisitante);
+    const enlaces = matches.flatMap((match, idx) => {
+      const destinos = usaFuentes
+        ? nextMatches.filter((next) =>
+            [next.dataset.slotLocal, next.dataset.slotVisitante].includes(match.dataset.matchId)
+          )
+        : nextMatches.slice(Math.floor(idx / 2), Math.floor(idx / 2) + 1);
+      return destinos.map((target) => [match, target]);
+    });
+    enlaces.forEach(([match, target]) => {
 
       const mRect = match.getBoundingClientRect();
       const tRect = target.getBoundingClientRect();
