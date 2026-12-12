@@ -221,7 +221,7 @@ function enriquecerColeccionesPortal(partidos = [], eliminatoriasPayload = []) {
       ...partido,
       playoff_ronda: partido?.playoff_ronda || slot?.playoff_ronda || null,
       playoff_partido_numero:
-        partido?.playoff_partido_numero ?? slot?.partido_numero ?? null,
+        partido?.playoff_partido_numero ?? slot?.numero_visible ?? slot?.partido_numero ?? null,
       equipo_local_logo_url:
         partido?.equipo_local_logo_url || slot?.equipo_local_logo || null,
       equipo_visitante_logo_url:
@@ -2549,6 +2549,7 @@ function construirTarjetaPartidoBracketPortal(partido = {}) {
     estadoNormalizado === "finalizado" && shootoutsActivos
       ? `${obtenerEstadoPartidoPortal(partido)} (P)`
       : obtenerEstadoPartidoPortal(partido);
+  const numero = partido.numero_visible ?? partido.partido_numero;
   const matchId = escPortal(String(partido?.id ?? ""));
   const slotLocalId = escPortal(String(partido?.slot_local_id ?? ""));
   const slotVisitanteId = escPortal(String(partido?.slot_visitante_id ?? ""));
@@ -2556,7 +2557,7 @@ function construirTarjetaPartidoBracketPortal(partido = {}) {
   return `
     <div class="pb-card" data-match-id="${matchId}" data-slot-local="${slotLocalId}" data-slot-visitante="${slotVisitanteId}">
       <div class="pb-card-head">
-        <span class="pb-card-date">${fechaHtml}</span>
+        <span class="pb-card-date">${numero ? `<strong>P${escPortal(String(numero))}</strong>` : ""}${fechaHtml}</span>
         <span class="pb-status estado-${escPortal(estadoNormalizado)}">${escPortal(etiquetaEstado)}</span>
       </div>
       ${construirFilaEquipoBracketPortal(partido, "local", ladoGanador)}
@@ -2695,12 +2696,13 @@ function maquetarBracketPortal(root) {
 
     const matches = Array.from(body.querySelectorAll("[data-match-id]"));
     const elementosPrevios = elementosRonda;
-    matches.forEach((m, idx) => {
+    const tieneFuentes = matches.some((m) => m.dataset.slotLocal || m.dataset.slotVisitante);
+    const posiciones = matches.map((m, idx) => {
       const elLocal = elementosPrevios.find((e) => e.dataset.matchId === m.dataset.slotLocal);
       const elVisitante = elementosPrevios.find((e) => e.dataset.matchId === m.dataset.slotVisitante);
       let feederA = elLocal || null;
       let feederB = elVisitante || null;
-      if (!feederA && !feederB) {
+      if (!feederA && !feederB && !tieneFuentes) {
         // Sin slot_local_id/slot_visitante_id (llaves antiguas o sembradas manualmente):
         // se asume emparejamiento por orden (partido i toma los partidos 2i y 2i+1 de la ronda anterior).
         feederA = elementosPrevios[idx * 2] || null;
@@ -2714,16 +2716,20 @@ function maquetarBracketPortal(root) {
       if (Number.isFinite(yA) && Number.isFinite(yB)) centerY = (yA + yB) / 2;
       else if (Number.isFinite(yA)) centerY = yA;
       else if (Number.isFinite(yB)) centerY = yB;
-      if (centerY == null) return;
-
-      const alturaMatch = m.getBoundingClientRect().height;
+      const altura = m.getBoundingClientRect().height;
       const bodyTop = body.getBoundingClientRect().top - track.getBoundingClientRect().top;
-      const top = Math.max(0, centerY - bodyTop - alturaMatch / 2);
+      return { m, altura, top: (centerY ?? centerYRelTrack(m)) - bodyTop - altura / 2 };
+    });
+    let minimo = 0;
+    posiciones.sort((a, b) => a.top - b.top).forEach(({ m, altura, top }) => {
+      top = Math.max(minimo, top);
+      minimo = top + altura + 8;
       m.style.position = "absolute";
       m.style.left = "0";
       m.style.right = "0";
       m.style.top = `${top}px`;
     });
+    body.style.minHeight = `${Math.max(alturaBase, minimo)}px`;
 
     const nuevos = new Map();
     matches.forEach((m) => nuevos.set(m.dataset.matchId, centerYRelTrack(m)));

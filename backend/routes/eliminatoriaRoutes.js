@@ -88,7 +88,7 @@ router.put(
   "/:id/numero",
   requireAuth,
   requireRoles("administrador", "organizador"),
-  eliminatoriaController.intercambiarNumeros
+  eliminatoriaController.editarNumeroVisible
 );
 
 module.exports = router;

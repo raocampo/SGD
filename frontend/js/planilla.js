@@ -542,7 +542,7 @@ function obtenerEtiquetaCrucePlayoffPlanilla(partido = {}) {
   }
 
   const ronda = normalizarRondaPlayoffPlanilla(partido?.playoff_ronda || partido?.ronda || "");
-  const numero = Number.parseInt(partido?.partido_numero ?? partido?.playoff_partido_numero, 10);
+  const numero = Number.parseInt(partido?.numero_visible ?? partido?.playoff_partido_numero ?? partido?.partido_numero, 10);
   if (ronda === "final") return "Final";
   if (ronda === "tercer_y_cuarto") return "Tercer y cuarto";
   if (!Number.isFinite(numero) || numero <= 0) return formatearRondaPlayoffPlanilla(ronda);

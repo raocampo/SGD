@@ -29,6 +29,7 @@ let eliminatoriaState = {
   },
   rondaJornadaSeleccionada: "",
   sembradoManualDraft: [],
+  fixtureDraft: null,
 };
 let listenersConectoresExportInicializados = false;
 
@@ -124,6 +125,7 @@ function formatearPlantillaLlaveEliminatoria(valor) {
   const key = String(valor || "estandar").toLowerCase();
   if (key === "balanceada_8vos") return "Evitar reencuentros tempranos de grupo (balanceada)";
   if (key === "manual_asistida") return "Manual asistida (definir P1..Pn)";
+  if (key === "fixture_personalizado") return "Fixture personalizado";
   if (key === "interempresarial_12vos") return "Interempresarial (24 equipos, fixture oficial)";
   if (key === "mejores_perdedores_12vos") return "Mejores perdedores (24 -> 12vos -> 8vos)";
   return "Estándar";
@@ -455,6 +457,7 @@ async function cargarConfiguracionPlayoffCompartida({ notificar = false } = {}) 
   }
   const resp = await ApiClient.get(`/eliminatorias/evento/${eventoId}/configuracion`);
   eliminatoriaState.configuracionPlayoff = resp || null;
+  eliminatoriaState.fixtureDraft = resp?.configuracion?.fixture_personalizado || null;
   if (resp?.evento) {
     actualizarEventoCache(eventoId, resp.evento);
   }
@@ -513,8 +516,10 @@ async function guardarConfiguracionPlayoffCompartida({ silencioso = false } = {}
       plantilla_llave: plantillaLlave,
       incluir_tercer_puesto: incluirTercerPuesto,
       cruces_grupos: crucesGrupos,
+      fixture_personalizado: plantillaLlave === "fixture_personalizado" ? leerFixtureEditor() : null,
     });
     eliminatoriaState.configuracionPlayoff = resp || null;
+    eliminatoriaState.fixtureDraft = resp?.configuracion?.fixture_personalizado || null;
     if (resp?.evento) {
       actualizarEventoCache(eventoId, resp.evento);
     }
@@ -553,6 +558,7 @@ async function reiniciarConfiguracionPlayoffCompartida() {
   try {
     const resp = await ApiClient.delete(`/eliminatorias/evento/${eventoId}/configuracion`);
     eliminatoriaState.configuracionPlayoff = resp || null;
+    eliminatoriaState.fixtureDraft = null;
     if (resp?.evento) {
       actualizarEventoCache(eventoId, resp.evento);
     }
@@ -636,6 +642,33 @@ function bindEventosEliminatoria() {
     eliminatoriaState.sembradoManualDraft = [];
     actualizarUIPlayoffPorOrigen();
     await cargarResumenClasificacionManual();
+  });
+  document.getElementById("eli-fixture-iniciar").onclick = () =>
+    prepararFixtureEditor(Number(document.getElementById("eli-fixture-equipos").value));
+  document.getElementById("eli-fixture-interempresarial").onclick = () => prepararFixtureEditor(24, true);
+  document.getElementById("eli-fixture-guardar").onclick = async () => {
+    if (await guardarConfiguracionPlayoffCompartida()) await cargarLlaveEliminatoria();
+  };
+  document.getElementById("eli-tercer-puesto")?.addEventListener("change", () => {
+    if (document.getElementById("eli-plantilla-llave").value !== "fixture_personalizado") return;
+    eliminatoriaState.fixtureDraft = leerFixtureEditor();
+    renderFixtureEditor();
+  });
+  document.getElementById("eli-fixture-mapa").addEventListener("change", (event) => {
+    eliminatoriaState.fixtureDraft = leerFixtureEditor();
+    if (event.target.type !== "number") return;
+    const fila = event.target.closest("tr");
+    const seccion = fila.closest("[data-fixture-ronda]");
+    const indice = [...seccion.querySelectorAll("tr[data-fixture-fila]")].indexOf(fila) + 1;
+    const numero = Number(event.target.value);
+    seccion.nextElementSibling?.querySelectorAll(`option[value="G${indice}"]`).forEach((option) => {
+      option.textContent = `Ganador P${numero} · cruce ${indice}`;
+    });
+    if (seccion.dataset.fixtureRonda === "semifinal") {
+      document.querySelectorAll(`[data-fixture-ronda="tercer_puesto"] option[value="P${indice}"]`).forEach((option) => {
+        option.textContent = `Perdedor de semifinal P${numero} · cruce ${indice}`;
+      });
+    }
   });
   document.getElementById("eli-plantilla-llave")?.addEventListener("change", () => {
     eliminatoriaState.sembradoManualDraft = [];
@@ -1784,7 +1817,7 @@ function renderJornadaPlayoffPoster() {
           <div class="eli-round-fixture-main">
             <div class="eli-round-match-head">
               <span class="eli-round-match-label">${escapeHtml(
-              formatearEtiquetaPartidoEliminatoria(partido.ronda, partido.partido_numero)
+              formatearEtiquetaPartidoEliminatoria(partido.ronda, numeroVisibleCruce(partido))
               )}</span>
               <span class="eli-round-match-badge">${escapeHtml(badge)}</span>
             </div>
@@ -1941,6 +1974,94 @@ function actualizarMetaEvento() {
   actualizarUIPlayoffPorOrigen();
 }
 
+const RONDAS_FIXTURE_EDITOR = {
+  2: ["final"], 4: ["semifinal", "final"], 8: ["4tos", "semifinal", "final"],
+  16: ["8vos", "4tos", "semifinal", "final"], 24: ["12vos", "8vos", "4tos", "semifinal", "final"],
+  32: ["16vos", "8vos", "4tos", "semifinal", "final"],
+};
+
+function cuposFixtureEditor() {
+  const cantidad = obtenerClasificadosPorGrupoActual();
+  return Array.from({ length: cantidad }, (_, i) =>
+    eliminatoriaState.gruposEvento.map((grupo) => `${i + 1}${grupo}`)
+  ).flat();
+}
+
+function prepararFixtureEditor(equipos, interempresarial = false) {
+  const rondas = RONDAS_FIXTURE_EDITOR[equipos];
+  if (!rondas) return;
+  if (interempresarial) {
+    const base = eliminatoriaState.configuracionPlayoff?.configuracion?.fixture_interempresarial_base;
+    if (!base) return;
+    eliminatoriaState.fixtureDraft = structuredClone(base);
+  } else {
+    let fuentes = cuposFixtureEditor().slice(0, equipos);
+    let cantidad = equipos / 2;
+    const borrador = {};
+    for (const ronda of rondas) {
+      borrador[ronda] = Array.from({ length: cantidad }, (_, i) => ({
+        numero: i + 1, local: fuentes[i * 2] || "", visitante: fuentes[i * 2 + 1] || "",
+      }));
+      fuentes = borrador[ronda].map((_, i) => `G${i + 1}`);
+      if (ronda === "12vos") fuentes.push("MP1", "MP2", "MP3", "MP4");
+      cantidad = ronda === "12vos" ? 8 : cantidad / 2;
+    }
+    eliminatoriaState.fixtureDraft = { equipos, rondas: borrador };
+  }
+  renderFixtureEditor();
+}
+
+function leerFixtureEditor() {
+  const fixture = eliminatoriaState.fixtureDraft;
+  if (!fixture) return null;
+  const rondas = {};
+  document.querySelectorAll("#eli-fixture-mapa [data-fixture-ronda]").forEach((section) => {
+    rondas[section.dataset.fixtureRonda] = [...section.querySelectorAll("tr[data-fixture-fila]")].map((fila) => ({
+      numero: Number(fila.querySelector("input").value),
+      local: fila.querySelector("[data-lado=local]").value,
+      visitante: fila.querySelector("[data-lado=visitante]").value,
+    }));
+  });
+  return { equipos: fixture.equipos, rondas };
+}
+
+function renderFixtureEditor() {
+  const cont = document.getElementById("eli-fixture-mapa");
+  const fixture = eliminatoriaState.fixtureDraft;
+  if (!fixture) {
+    cont.innerHTML = "";
+    return;
+  }
+  document.getElementById("eli-fixture-equipos").value = String(fixture.equipos);
+  const rondas = [...RONDAS_FIXTURE_EDITOR[fixture.equipos]];
+  if (document.getElementById("eli-tercer-puesto").value === "true" && rondas.includes("semifinal")) {
+    rondas.push("tercer_puesto");
+  }
+  let fuentes = cuposFixtureEditor().map((valor) => ({ valor, texto: valor }));
+  cont.innerHTML = rondas.map((ronda) => {
+    const filas = fixture.rondas[ronda] || [{ numero: 1, local: "P1", visitante: "P2" }];
+    if (ronda === "tercer_puesto") {
+      fuentes = fixture.rondas.semifinal.map(({ numero }, i) => ({ valor: `P${i + 1}`, texto: `Perdedor de semifinal P${numero} · cruce ${i + 1}` }));
+    }
+    const selector = (lado, elegido, i) => `<select data-lado="${lado}" aria-label="${lado} del cruce ${i + 1} en ${formatearRonda(ronda)}">
+      <option value="">Selecciona un cupo</option>
+      ${fuentes.map(({ valor, texto }) => `<option value="${escapeHtml(valor)}" ${elegido === valor ? "selected" : ""}>${escapeHtml(texto)}</option>`).join("")}
+    </select>`;
+    const html = `<section class="card" data-fixture-ronda="${ronda}">
+      <h4>${formatearRonda(ronda)}</h4>
+      <div class="table-responsive"><table class="table"><thead><tr><th>Cruce</th><th>Número</th><th>Local</th><th>Visitante</th></tr></thead>
+      <tbody>${filas.map((fila, i) => `<tr data-fixture-fila><td>${i + 1}</td>
+        <td><input type="number" min="1" max="2147483647" step="1" value="${Number(fila.numero)}" aria-label="Número del cruce ${i + 1} en ${formatearRonda(ronda)}"></td>
+        <td>${selector("local", fila.local, i)}</td><td>${selector("visitante", fila.visitante, i)}</td></tr>`).join("")}</tbody></table></div>
+    </section>`;
+    fuentes = filas.map(({ numero }, i) => ({ valor: `G${i + 1}`, texto: `Ganador P${numero} · cruce ${i + 1}` }));
+    if (ronda === "12vos") {
+      fuentes.push(...[1, 2, 3, 4].map((i) => ({ valor: `MP${i}`, texto: `Mejor perdedor ${i}` })));
+    }
+    return html;
+  }).join("");
+}
+
 function actualizarUIPlayoffPorOrigen() {
   const evento = obtenerEventoActual();
   const metodoCompetencia = obtenerMetodoCompetenciaVisibleEliminatoria(evento);
@@ -1961,13 +2082,16 @@ function actualizarUIPlayoffPorOrigen() {
   const wrapTercer = document.getElementById("eli-wrap-tercer-puesto");
 
   const usaGrupos = origen === "grupos";
+  const usaFixture = usaGrupos && plantillaLlave === "fixture_personalizado";
+  document.getElementById("eli-wrap-fixture").hidden = !usaFixture;
+  if (usaFixture) renderFixtureEditor();
   const usaInterempresarial = plantillaLlave === "interempresarial_12vos";
   const ayudaInterempresarial = document.getElementById("eli-ayuda-interempresarial");
   if (ayudaInterempresarial) ayudaInterempresarial.hidden = !usaGrupos || !usaInterempresarial;
   const usaManual = usaGrupos && metodoGrupos === "cruces_grupos" && plantillaLlave === "manual_asistida";
   if (wrapClasificados) wrapClasificados.style.display = usaGrupos ? "" : "none";
   if (wrapMetodo) wrapMetodo.style.display = usaGrupos ? "" : "none";
-  if (wrapCruces) wrapCruces.style.display = usaGrupos && metodoGrupos === "cruces_grupos" && !usaManual && !usaInterempresarial ? "" : "none";
+  if (wrapCruces) wrapCruces.style.display = usaGrupos && metodoGrupos === "cruces_grupos" && !usaManual && !usaInterempresarial && !usaFixture ? "" : "none";
   if (wrapManual) wrapManual.style.display = usaManual ? "" : "none";
   if (wrapPlantilla) wrapPlantilla.style.display = usaGrupos ? "" : "none";
   if (wrapTercer) {
@@ -1975,14 +2099,22 @@ function actualizarUIPlayoffPorOrigen() {
       ? ""
       : "none";
   }
-  if (origenEl) origenEl.disabled = metodoCompetencia === "tabla_acumulada" || eliminatoriaState.configuracionPlayoff?.configuracion?.guardada === true;
-  if (metodoGruposEl) metodoGruposEl.disabled = metodoCompetencia === "tabla_acumulada" || eliminatoriaState.configuracionPlayoff?.configuracion?.guardada === true;
+  const config = eliminatoriaState.configuracionPlayoff?.configuracion;
+  const bloqueada = config?.guardada === true;
+  const bloqueaCampos = bloqueada && !usaFixture;
+  if (origenEl) origenEl.disabled = metodoCompetencia === "tabla_acumulada" || bloqueada;
+  if (metodoGruposEl) metodoGruposEl.disabled = metodoCompetencia === "tabla_acumulada" || bloqueaCampos;
+  document.getElementById("eli-clasificados").disabled = bloqueaCampos;
   const plantillaSel = document.getElementById("eli-plantilla-llave");
   const tercerSel = document.getElementById("eli-tercer-puesto");
-  if (plantillaSel) plantillaSel.disabled = eliminatoriaState.configuracionPlayoff?.configuracion?.guardada === true;
-  if (tercerSel) tercerSel.disabled = eliminatoriaState.configuracionPlayoff?.configuracion?.guardada === true;
+  if (plantillaSel) {
+    [...plantillaSel.options].forEach((opcion) => {
+      opcion.disabled = bloqueada && ![config.plantilla_llave, "fixture_personalizado"].includes(opcion.value);
+    });
+  }
+  if (tercerSel) tercerSel.disabled = bloqueaCampos;
 
-  if (usaGrupos && metodoGrupos === "cruces_grupos" && !usaManual && !usaInterempresarial) {
+  if (usaGrupos && metodoGrupos === "cruces_grupos" && !usaManual && !usaInterempresarial && !usaFixture) {
     renderConfiguracionCruces();
   } else {
     renderVistaPreviaCruces([]);
@@ -2583,7 +2715,7 @@ async function generarLlaveEliminatoria() {
   const configOk = await guardarConfiguracionPlayoffCompartida({ silencioso: true });
   if (!configOk) return;
 
-  if (origen === "grupos" && metodoGrupos === "cruces_grupos" && plantillaLlave !== "manual_asistida" && !cruces.length) {
+  if (origen === "grupos" && metodoGrupos === "cruces_grupos" && !["manual_asistida", "fixture_personalizado"].includes(plantillaLlave) && !cruces.length) {
     mostrarNotificacion("Configura al menos un cruce de grupos válido.", "warning");
     return;
   }
@@ -2708,7 +2840,7 @@ function renderMatchCardEliminatoria(c, { compact = false } = {}) {
   return `
     <article class="eli-match-card${finalizado ? " eli-match-finalizado" : ""}${compact ? " is-compact" : ""}">
       <div class="eli-match-head">
-        <strong>${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, c.partido_numero))}</strong>
+        <strong>${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, numeroVisibleCruce(c)))}</strong>
         ${estadoBadge}
       </div>
       ${scheduleHtml}
@@ -2752,12 +2884,9 @@ function renderMatchCardEliminatoria(c, { compact = false } = {}) {
                      </button>`
                   : ""
               }
-              ${!cruceTieneResultadoRegistrado(c) &&
-                  eliminatoriaState.cruces.some((otro) => otro.ronda === c.ronda && otro.id !== c.id)
-                ? `<button class="btn btn-outline" onclick="editarNumeroCruceEliminatoria(${Number(c.id)})">
-                     <i class="fas fa-hashtag"></i> Editar número
-                   </button>`
-                : ""}
+              <button class="btn btn-outline" onclick="editarNumeroCruceEliminatoria(${Number(c.id)})">
+                <i class="fas fa-hashtag"></i> Editar número
+              </button>
               ${
                 !finalizado
                   ? `<button class="btn btn-outline" onclick="editarCruceEliminatoria(${Number(c.id)})">
@@ -2852,7 +2981,7 @@ function esLlaveInterempresarial(columnas) {
 }
 
 function esLayoutEspecial16(columnas = []) {
-  if (esLlaveInterempresarial(columnas)) return false;
+  if (esLlaveInterempresarial(columnas) || columnas.some((col) => col.cruces.some((cruce) => cruce.numero_visible != null))) return false;
   const ronda8vos = columnas.find((col) => String(col?.ronda || "").toLowerCase() === "8vos");
   const ronda4tos = columnas.find((col) => String(col?.ronda || "").toLowerCase() === "4tos");
   const rondaSemis = columnas.find((col) => String(col?.ronda || "").toLowerCase() === "semifinal");
@@ -3185,46 +3314,32 @@ function obtenerEquiposDisponiblesRonda(rondaActual) {
   return opciones;
 }
 
+function numeroVisibleCruce(cruce) {
+  return cruce.numero_visible ?? cruce.partido_numero;
+}
+
 async function editarNumeroCruceEliminatoria(id) {
   const cruce = eliminatoriaState.cruces.find((item) => Number(item.id) === id);
-  if (!cruce || cruceTieneResultadoRegistrado(cruce)) return;
-
-  const opciones = eliminatoriaState.cruces
-    .filter((item) => item.ronda === cruce.ronda && Number(item.id) !== id && !cruceTieneResultadoRegistrado(item))
-    .sort((a, b) => a.partido_numero - b.partido_numero)
-    .map((item) => ({
-      value: String(item.partido_numero),
-      label: `${formatearEtiquetaPartidoEliminatoria(item.ronda, item.partido_numero)} · ${nombrePlaceholderEliminatoria(item, "local")} vs ${nombrePlaceholderEliminatoria(item, "visitante")}`,
-    }));
-  if (!opciones.length) {
-    mostrarNotificacion("No hay otro partido pendiente en esta ronda para intercambiar el número.", "info");
-    return;
-  }
-
+  if (!cruce) return;
+  const numeroActual = Number(numeroVisibleCruce(cruce));
   const form = await window.mostrarFormularioModal({
-    titulo: `Editar número de ${formatearEtiquetaPartidoEliminatoria(cruce.ronda, cruce.partido_numero)}`,
-    mensaje: "Los dos partidos intercambiarán sus números. Cada partido conserva sus equipos y horario. El avance sigue al nuevo número.",
-    textoConfirmar: "Intercambiar números",
-    claseConfirmar: "btn-primary",
-    ancho: "md",
+    titulo: `Editar número de ${formatearEtiquetaPartidoEliminatoria(cruce.ronda, numeroActual)}`,
+    mensaje: "La etiqueta cambia en este partido. Los equipos, el orden y los enlaces de avance se conservan.",
+    textoConfirmar: "Guardar número",
     campos: [{
-      name: "partido_numero",
-      label: "Intercambiar con",
-      type: "select",
-      value: "",
-      required: true,
-      options: [{ value: "", label: "Selecciona un partido" }, ...opciones],
+      name: "partido_numero", label: "Número visible", type: "number",
+      value: String(numeroActual), min: 1, max: 2147483647, required: true,
     }],
   });
   if (!form) return;
 
   try {
     await ApiClient.put(`/eliminatorias/${id}/numero`, {
-      numero_actual: Number(cruce.partido_numero),
+      numero_actual: numeroActual,
       partido_numero: Number(form.partido_numero),
     });
     await cargarLlaveEliminatoria();
-    mostrarNotificacion("Números y cruces de avance actualizados.", "success");
+    mostrarNotificacion("Número visible actualizado.", "success");
   } catch (error) {
     mostrarNotificacion(error.message || "No se pudo editar el número", "error");
   }
@@ -3305,7 +3420,7 @@ async function editarCruceEliminatoria(id) {
     mostrarNotificacion(
       `Uno de los equipos ya está asignado en ${formatearEtiquetaPartidoEliminatoria(
         conflicto.ronda,
-        conflicto.partido_numero
+        numeroVisibleCruce(conflicto)
       )}.`,
       "warning"
     );
@@ -3408,12 +3523,12 @@ function renderPosterPublicacion(columnas = []) {
   zona?.classList.remove("is-preview-style");
 
   cont.style.setProperty("--eli-round-count", String(columnas.length));
-  const interempresarial = esLlaveInterempresarial(columnas);
+  const usaEnlaces = esLlaveInterempresarial(columnas) || columnas.some((col) => col.cruces.some((cruce) => cruce.numero_visible != null));
   const baseGapRem = 1.1;
   const cardHeightRem = 7.6;
   const gapByRound = [baseGapRem];
   const offsetByRound = [0];
-  for (let idx = 1; !interempresarial && idx < columnas.length; idx += 1) {
+  for (let idx = 1; !usaEnlaces && idx < columnas.length; idx += 1) {
     gapByRound[idx] = gapByRound[idx - 1] * 2 + cardHeightRem;
     offsetByRound[idx] = offsetByRound[idx - 1] + (cardHeightRem + gapByRound[idx - 1]) / 2;
   }
@@ -3436,7 +3551,7 @@ function renderPosterPublicacion(columnas = []) {
           return `
             <article class="eli-export-match" data-match-id="${Number(c.id)}"
               data-slot-local="${Number(c.slot_local_id) || ""}" data-slot-visitante="${Number(c.slot_visitante_id) || ""}">
-              <header>${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, c.partido_numero))}</header>
+              <header>${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, numeroVisibleCruce(c)))}</header>
               <div class="eli-export-team">
                 <span class="eli-export-team-meta">
                   ${renderEquipoLogo(localLogo, local, "eli-export-team-logo")}
@@ -3471,7 +3586,7 @@ function renderPosterPublicacion(columnas = []) {
                   return `
                     <article class="eli-export-match is-compact"
                       data-slot-local="${Number(c.slot_local_id) || ""}" data-slot-visitante="${Number(c.slot_visitante_id) || ""}">
-                      <header>${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, c.partido_numero))}</header>
+                      <header>${escapeHtml(formatearEtiquetaPartidoEliminatoria(c.ronda, numeroVisibleCruce(c)))}</header>
                       <div class="eli-export-team">
                         <span class="eli-export-team-meta">
                           ${renderEquipoLogo(localLogo, local, "eli-export-team-logo")}
@@ -4257,7 +4372,7 @@ function formatearEtiquetaPartidoEliminatoria(ronda, numero) {
   if (key === "4tos") return `4TO G${n}`;
   if (key === "semifinal") return `SEM G${n}`;
   if (key === "final") return n === 1 ? "FINAL" : `FINAL ${n}`;
-  if (key === "tercer_puesto") return "TERCER Y CUARTO";
+  if (key === "tercer_puesto") return n === 1 ? "TERCER Y CUARTO" : `TERCER Y CUARTO P${n}`;
   if (key === "12vos") return `12VO P${n}`;
   if (key === "16vos") return `16VO P${n}`;
   if (key === "32vos") return `32VO P${n}`;
@@ -4319,7 +4434,7 @@ function abrirModalProgPartidoEli(partidoId) {
   const cruce = eliminatoriaState.cruces.find((item) => Number(item.id) === partidoId);
   if (!cruce || !esCruceProgramable(cruce)) return;
   _eliProgPartidoId = partidoId;
-  const titulo = formatearEtiquetaPartidoEliminatoria(cruce.ronda, cruce.partido_numero);
+  const titulo = formatearEtiquetaPartidoEliminatoria(cruce.ronda, numeroVisibleCruce(cruce));
   const tituloEl = document.getElementById("modal-prog-titulo");
   if (tituloEl) tituloEl.textContent = `Programar: ${titulo}`;
   const fechaEl = document.getElementById("eli-prog-fecha");
@@ -4483,7 +4598,7 @@ async function ejecutarAutoProgEli() {
         });
         guardados++;
       } catch {
-        fallidos.push(formatearEtiquetaPartidoEliminatoria(ronda, cruce.partido_numero));
+        fallidos.push(formatearEtiquetaPartidoEliminatoria(ronda, numeroVisibleCruce(cruce)));
         if (horarioAnterior) reservados.set(cruce.id, horarioAnterior);
       }
       minutos += duracion;

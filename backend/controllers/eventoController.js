@@ -139,6 +139,7 @@ function normalizarPlayoffPlantilla(value, fallback = "estandar") {
     mejores_perdedores: "mejores_perdedores_12vos",
     mejores_perdedores_12vos: "mejores_perdedores_12vos",
     interempresarial_12vos: "interempresarial_12vos",
+    fixture_personalizado: "fixture_personalizado",
     mejores_perdedores_24: "mejores_perdedores_12vos",
   };
   return map[raw] || null;

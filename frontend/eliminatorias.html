@@ -113,6 +113,7 @@
                   <option value="balanceada_8vos">Evitar reencuentros tempranos de grupo (balanceada)</option>
                   <option value="manual_asistida">Manual asistida (definir P1..Pn)</option>
                   <option value="mejores_perdedores_12vos">Mejores perdedores (24 -> 12vos -> 8vos)</option>
+                  <option value="fixture_personalizado">Fixture personalizado</option>
                   <option value="interempresarial_12vos">Interempresarial (24 equipos, fixture oficial)</option>
                 </select>
                 <small id="eli-ayuda-interempresarial" class="form-hint" hidden>
@@ -133,6 +134,21 @@
                   Ejemplo: A vs C y B vs D. Cada cruce genera los enfrentamientos por posición (1° vs último, etc.).
                 </small>
                 <div id="eli-cruces-preview" class="eli-cruces-preview"></div>
+              </div>
+              <div id="eli-wrap-fixture" class="form-group form-group-full" hidden>
+                <label for="eli-fixture-equipos">Equipos en el fixture</label>
+                <select id="eli-fixture-equipos">
+                  <option value="2">2</option><option value="4">4</option>
+                  <option value="8">8</option><option value="16" selected>16</option>
+                  <option value="24">24 · con mejores perdedores</option><option value="32">32</option>
+                </select>
+                <div class="action-bar">
+                  <button id="eli-fixture-iniciar" type="button" class="btn btn-secondary">Preparar rondas</button>
+                  <button id="eli-fixture-interempresarial" type="button" class="btn btn-secondary">Cargar base Interempresarial</button>
+                  <button id="eli-fixture-guardar" type="button" class="btn btn-primary">Guardar fixture</button>
+                </div>
+                <p class="form-hint">Define el número, el local y el visitante. En cada nueva ronda elige qué partidos alimentan cada cruce.</p>
+                <div id="eli-fixture-mapa"></div>
               </div>
               <div class="form-group form-group-full" id="eli-wrap-sembrado-manual" style="display:none;">
                 <label>Sembrado manual asistido</label>

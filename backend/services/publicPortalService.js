@@ -1017,7 +1017,7 @@ async function listarPartidosPublicosPorEquipo(equipoId, eventoId = null) {
   const pR = await pool.query(
     `SELECT p.id, p.fecha_partido, p.hora_partido, p.cancha, p.jornada, p.estado,
             p.resultado_local, p.resultado_visitante, p.evento_id,
-            pe.ronda AS playoff_ronda, pe.partido_numero AS playoff_partido_numero,
+            pe.ronda AS playoff_ronda, COALESCE((to_jsonb(pe)->>'numero_visible')::int, pe.partido_numero) AS playoff_partido_numero,
             (erp.id IS NOT NULL) AS es_reclasificacion_playoff,
             el.id AS local_id, el.nombre AS local_nombre, el.logo_url AS local_logo,
             ev.id AS visitante_id, ev.nombre AS visitante_nombre, ev.logo_url AS visitante_logo,
@@ -1235,7 +1235,7 @@ async function listarParticipacionesPublicasJugador(jugadorId, eventoId = null) 
   const pR = await pool.query(
     `SELECT DISTINCT p.id, p.fecha_partido, p.hora_partido, p.jornada, p.estado, p.cancha,
             p.resultado_local, p.resultado_visitante, p.equipo_local_id, p.equipo_visitante_id,
-            pe.ronda AS playoff_ronda, pe.partido_numero AS playoff_partido_numero,
+            pe.ronda AS playoff_ronda, COALESCE((to_jsonb(pe)->>'numero_visible')::int, pe.partido_numero) AS playoff_partido_numero,
             (erp.id IS NOT NULL) AS es_reclasificacion_playoff,
             el.nombre AS local_nombre, el.logo_url AS local_logo,
             ev.nombre AS visitante_nombre, ev.logo_url AS visitante_logo,

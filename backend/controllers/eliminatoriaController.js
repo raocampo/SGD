@@ -239,6 +239,7 @@ const eliminatoriaController = {
         proyectado: true,
         ronda: p.ronda,
         partido_numero: p.partido_numero,
+        numero_visible: p.numero_visible,
         equipo_local_id: p.equipo_local_id,
         equipo_visitante_id: p.equipo_visitante_id,
         equipo_local_nombre: p.equipo_local_nombre,
@@ -413,12 +414,12 @@ const eliminatoriaController = {
     }
   },
 
-  intercambiarNumeros: async (req, res) => {
+  editarNumeroVisible: async (req, res) => {
     try {
       const slotId = Number(req.params.id);
       const { numero_actual, partido_numero } = req.body || {};
       if (![slotId, numero_actual, partido_numero].every((valor) =>
-        Number.isSafeInteger(valor) && valor > 0
+        Number.isSafeInteger(valor) && valor > 0 && valor <= 2147483647
       )) {
         return res.status(400).json({ error: "Indica números de partido válidos." });
       }
@@ -431,7 +432,7 @@ const eliminatoriaController = {
       if (!slot) return res.status(404).json({ error: "Cruce no encontrado" });
       if (!(await validarAccesoEventoGestion(req, res, slot.evento_id))) return;
 
-      await Eliminatoria.intercambiarNumeros(slot.evento_id, slotId, numero_actual, partido_numero);
+      await Eliminatoria.editarNumeroVisible(slot.evento_id, slotId, numero_actual, partido_numero);
       return res.json({ ok: true });
     } catch (error) {
       return res.status(error.statusCode || 500).json({ error: error.message || "No se pudo editar el número" });

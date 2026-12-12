@@ -1,3 +1,10 @@
+## 2026-12-12 - Fixture personalizado y número visible del partido
+
+- **Editar número** guarda una etiqueta independiente. Actualiza las referencias visibles del partido y conserva sus enlaces de avance, equipos, programación y planilla. El intercambio de posiciones del 11-dic queda como antecedente histórico.
+- **Fixture personalizado** permite escoger los cupos de grupo de la primera ronda, el número de cada cruce y sus fuentes para las rondas siguientes. Admite 2, 4, 8, 16, 24 o 32 equipos, con cuatro mejores perdedores en el formato de 24 y tercer puesto opcional. Incluye la base editable del fixture Interempresarial.
+- El mapa se guarda por categoría y se usa tanto en la proyección como al generar los partidos. Una llave ya generada conserva sus enlaces. Las correcciones del número visible operan sobre esa llave.
+- La migración 083 agrega `numero_visible` a `partidos_eliminatoria` y `fixture_personalizado` a `evento_playoff_config`. Los números y mapas históricos siguen disponibles. Pruebas de backend con 44 aprobadas y una integración local de PostgreSQL omitida. Pendiente verificar en Railway y con una categoría real. [Guía operativa](GUIA_OPERATIVA_CLIENTE_LT_C.md#diseñar-un-fixture-personalizado)
+
 ## 2026-12-11 - Cierre del trabajo de eliminatorias
 
 ### Actualización del repositorio

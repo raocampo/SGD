@@ -1,6 +1,6 @@
 # Guia Operativa para Cliente - LT&C
 
-Ultima actualizacion: 2026-12-11
+Ultima actualizacion: 2026-12-12
 
 ## Objetivo
 Entregar una guia practica para operar LT&C (Loja Torneos & Competencias) en un campeonato real, sin depender del equipo tecnico.
@@ -46,9 +46,15 @@ Entregar una guia practica para operar LT&C (Loja Torneos & Competencias) en un 
 
 ### Corregir P1…Pn en una llave generada
 
-En **Playoff / Llave**, abre **Editar número** en la tarjeta del cruce y selecciona otro número de la misma ronda. Por ejemplo, si el P8 debe ser el P3, selecciona P3. Los dos partidos intercambian posiciones y cada uno conserva sus equipos, planilla y horario. El cupo «ganador de P3» de la siguiente ronda se enlaza al partido que acaba de tomar ese número.
+En **Playoff / Llave**, abre **Editar número** en la tarjeta y escribe un número libre en esa ronda. Se actualizan la etiqueta y las referencias visibles como «Ganador de P9». Se conservan la posición del partido en la llave, los equipos, el horario, la planilla y el cupo al que avanza su ganador. El número general del campeonato se conserva.
 
-Haz el ajuste mientras ambos partidos estén pendientes y los cupos que alimentan sigan por definir. Los cambios se reflejan en la llave, la jornada y la gráfica para publicar. El número general del campeonato se conserva.
+### Diseñar un fixture personalizado
+
+1. En **Configuración de llave**, elige **Desde fase de grupos**, **Cruces entre grupos** y **Fixture personalizado**.
+2. Selecciona 2, 4, 8, 16, 24 o 32 equipos y pulsa **Preparar rondas**. Si quieres partir de la distribución del fixture de Interempresarial, pulsa **Cargar base Interempresarial** y verifica que existan seis clasificados en cada grupo A–D.
+3. En la primera ronda define el número, el local y el visitante de cada partido con cupos como 1A o 6D. En las siguientes rondas elige las fuentes de cada lado. Por ejemplo, para un partido de octavos puedes elegir al ganador del P3 como local y al ganador del P5 como visitante. Para 24 equipos, ubica también MP1 a MP4 en octavos.
+4. Activa **Tercer y cuarto puesto** para elegir dónde van los perdedores de semifinales. Dentro de una ronda, cada número y fuente debe usarse una sola vez.
+5. Pulsa **Guardar fixture** para cargar la proyección. Revisa el recorrido en **Plantilla para publicar** antes de pulsar **Generar / Regenerar llave**. Configura el mapa antes de generar la llave de la categoría.
 
 ### Fixture de la Liga Interempresarial
 
@@ -75,7 +81,7 @@ Selecciona **Desde fase de grupos**, **6 por grupo**, **Cruces entre grupos** e 
 | Final | GP1 vs GP2 |
 | Tercer y cuarto puesto | PP1 vs PP2, los perdedores de las semifinales |
 
-La plantilla se aplica al crear la llave. Para revisar el efecto de un intercambio en una llave generada, consulta **Playoff / Llave** y abre **Plantilla para publicar**. En **Jornada del playoff** se muestran los horarios asociados a cada cruce.
+La plantilla se aplica al crear la llave. Para revisar una corrección del número visible en una llave generada, consulta **Playoff / Llave** y abre **Plantilla para publicar**. En **Jornada del playoff** se muestran los horarios asociados a cada cruce.
 
 ## Operacion diaria en competencia
 1. Antes de la jornada:

@@ -1,3 +1,4 @@
+const { validarFixture, obtenerSembradoFixture } = require("../services/playoffFixture");
 // backend/models/Eliminatoria.js
 const pool = require("../config/database");
 const Partido = require("./Partido");
@@ -112,6 +113,14 @@ class Eliminatoria {
             AND column_name = 'partido_numero_original'
         ) AS tiene_numero_original,
         EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_name = 'partidos_eliminatoria' AND column_name = 'numero_visible'
+        ) AS tiene_numero_visible,
+        EXISTS (
+          SELECT 1 FROM information_schema.columns
+          WHERE table_name = 'evento_playoff_config' AND column_name = 'fixture_personalizado'
+        ) AS tiene_fixture_personalizado,
+        EXISTS (
           SELECT 1
           FROM information_schema.columns
           WHERE table_name = 'eventos'
@@ -141,6 +150,8 @@ class Eliminatoria {
       row.tiene_fuente_tipo_local === true &&
       row.tiene_fuente_tipo_visitante === true &&
       row.tiene_numero_original === true &&
+      row.tiene_numero_visible === true &&
+      row.tiene_fixture_personalizado === true &&
       row.tiene_evento_playoff_plantilla === true &&
       row.tiene_evento_tercer_puesto === true &&
       row.tiene_orden_sorteo === true
@@ -187,6 +198,7 @@ class Eliminatoria {
       ADD COLUMN IF NOT EXISTS seed_visitante_ref VARCHAR(20),
       ADD COLUMN IF NOT EXISTS slot_local_fuente_tipo VARCHAR(20) NOT NULL DEFAULT 'ganador',
       ADD COLUMN IF NOT EXISTS partido_numero_original INTEGER,
+      ADD COLUMN IF NOT EXISTS numero_visible INTEGER,
       ADD COLUMN IF NOT EXISTS slot_visitante_fuente_tipo VARCHAR(20) NOT NULL DEFAULT 'ganador'
     `);
 
@@ -206,6 +218,7 @@ class Eliminatoria {
 
     await db.query(`
       ALTER TABLE evento_playoff_config
+      ADD COLUMN IF NOT EXISTS fixture_personalizado JSONB,
       ADD COLUMN IF NOT EXISTS plantilla_llave VARCHAR(40) NOT NULL DEFAULT 'estandar',
       ADD COLUMN IF NOT EXISTS incluir_tercer_puesto BOOLEAN NOT NULL DEFAULT FALSE
     `);
@@ -737,74 +750,31 @@ class Eliminatoria {
     return { ok: true, slot_id: slotId, partido_id: partidoId };
   }
 
-  static async intercambiarNumeros(eventoId, slotId, numeroActual, numeroDestino) {
+  static async editarNumeroVisible(eventoId, slotId, numeroActual, numeroNuevo) {
     await this.asegurarEsquema();
     const client = await pool.connect();
-    const conflicto = (mensaje) => Object.assign(new Error(mensaje), { statusCode: 409 });
     try {
       await client.query("BEGIN");
-      const { rows: llave } = await client.query(
-        `SELECT pe.*, p.estado, p.resultado_local AS marcador_local,
-                p.resultado_visitante AS marcador_visitante
-         FROM partidos_eliminatoria pe
-         LEFT JOIN partidos p ON p.id = pe.partido_id
-         WHERE pe.evento_id = $1 ORDER BY pe.id FOR UPDATE OF pe`,
+      const { rows } = await client.query(
+        `SELECT id, ronda, COALESCE(numero_visible, partido_numero) AS numero
+         FROM partidos_eliminatoria WHERE evento_id = $1 ORDER BY id FOR UPDATE`,
         [eventoId]
       );
-      const origen = llave.find((slot) => slot.id === slotId);
-      if (!origen) throw Object.assign(new Error("Cruce no encontrado"), { statusCode: 404 });
-      if (origen.partido_numero !== numeroActual) {
-        throw conflicto("El número cambió. Recarga la llave antes de volver a editar.");
+      const slot = rows.find((row) => row.id === slotId);
+      if (!slot || slot.numero !== numeroActual ||
+          rows.some((row) => row.id !== slotId && row.ronda === slot.ronda && row.numero === numeroNuevo)) {
+        throw Object.assign(new Error(
+          !slot || slot.numero !== numeroActual
+            ? "La llave cambió. Recárgala antes de editar el número."
+            : "Ese número ya está en uso en la ronda. Elige un número libre."
+        ), { statusCode: 409 });
       }
-      if (numeroActual === numeroDestino) {
-        await client.query("COMMIT");
-        return;
-      }
-
-      const ronda = llave.filter((slot) => slot.ronda === origen.ronda);
-      const destino = ronda.find((slot) => slot.partido_numero === numeroDestino);
-      if (!destino) throw conflicto("El número de destino debe pertenecer a la misma ronda.");
-
-      const tieneActividad = (slot) => this.slotTieneActividadCompetitiva(slot) ||
-        Number(slot.marcador_local || 0) !== 0 || Number(slot.marcador_visitante || 0) !== 0;
-      if ([origen, destino].some(tieneActividad)) {
-        throw conflicto("Solo se pueden intercambiar números de partidos pendientes y sin resultado.");
-      }
-
-      const ids = [origen.id, destino.id];
-      const siguientes = llave.filter((slot) =>
-        ids.includes(slot.slot_local_id) || ids.includes(slot.slot_visitante_id)
-      );
-      if (siguientes.some((slot) => tieneActividad(slot) ||
-          (ids.includes(slot.slot_local_id) && slot.equipo_local_id) ||
-          (ids.includes(slot.slot_visitante_id) && slot.equipo_visitante_id))) {
-        throw conflicto("Uno de los cupos que recibe a estos partidos ya está definido o tiene actividad.");
-      }
-
-      // El número temporal evita un duplicado durante el intercambio con la restricción UNIQUE.
-      const temporal = Math.max(...ronda.map((slot) => slot.partido_numero)) + 1;
-      const actualizarNumero = (id, numero) => client.query(
+      await client.query(
         `UPDATE partidos_eliminatoria
-         SET partido_numero_original = COALESCE(partido_numero_original, partido_numero),
-             partido_numero = $2, updated_at = NOW()
+         SET numero_visible = NULLIF($2, partido_numero), updated_at = NOW()
          WHERE id = $1`,
-        [id, numero]
+        [slotId, numeroNuevo]
       );
-      await actualizarNumero(origen.id, temporal);
-      await actualizarNumero(destino.id, numeroActual);
-      await actualizarNumero(origen.id, numeroDestino);
-
-      // Las referencias visibles siguen a la posición Pn. El enlace sigue al cruce que ocupa esa posición.
-      if (siguientes.length) {
-        await client.query(
-          `UPDATE partidos_eliminatoria
-           SET slot_local_id = CASE slot_local_id WHEN $1 THEN $2 WHEN $2 THEN $1 ELSE slot_local_id END,
-               slot_visitante_id = CASE slot_visitante_id WHEN $1 THEN $2 WHEN $2 THEN $1 ELSE slot_visitante_id END,
-               updated_at = NOW()
-           WHERE id = ANY($3::int[])`,
-          [origen.id, destino.id, siguientes.map((slot) => slot.id)]
-        );
-      }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -1286,6 +1256,7 @@ class Eliminatoria {
       mejores_perdedores_12vos: PLANTILLA_MEJORES_PERDEDORES_12VOS,
       mejores_perdedores_24: PLANTILLA_MEJORES_PERDEDORES_12VOS,
       [PLANTILLA_INTEREMPRESARIAL]: PLANTILLA_INTEREMPRESARIAL,
+      fixture_personalizado: "fixture_personalizado",
     };
     return map[plantilla] || fallback;
   }
@@ -1336,6 +1307,7 @@ class Eliminatoria {
           origen,
           metodo_clasificacion,
           cruces_grupos,
+          fixture_personalizado,
           plantilla_llave,
           incluir_tercer_puesto,
           guardado_por_usuario_id,
@@ -1393,6 +1365,19 @@ class Eliminatoria {
       },
       configuracion: {
         guardada: !!config,
+        fixture_interempresarial_base: {
+          equipos: 24,
+          rondas: {
+            "12vos": CRUCES_INTEREMPRESARIAL.map(([local, visitante], i) => ({ numero: i + 1, local, visitante })),
+            "8vos": OCTAVOS_INTEREMPRESARIAL.map(({ partido, winnerA, winnerB, mp }) => ({
+              numero: partido, local: `G${winnerA}`, visitante: winnerB ? `G${winnerB}` : `MP${mp}`,
+            })),
+            ...Object.fromEntries(Object.entries(FUENTES_INTEREMPRESARIAL).map(([ronda, pares]) => [
+              ronda, pares.map(([a, b], i) => ({ numero: i + 1, local: `G${a}`, visitante: `G${b}` })),
+            ])),
+          },
+        },
+        fixture_personalizado: config?.fixture_personalizado || null,
         origen,
         metodo_clasificacion: metodoClasificacion,
         cruces_grupos: crucesGrupos,
@@ -1453,6 +1438,22 @@ class Eliminatoria {
       if (plantillaLlave === PLANTILLA_INTEREMPRESARIAL) {
         this.validarFormatoInterempresarial(origen, metodoClasificacion, clasificadosPorGrupo, letras);
       }
+      let fixture = null;
+      if (plantillaLlave === "fixture_personalizado") {
+        if (origen !== "grupos" || metodoClasificacion !== "cruces_grupos") {
+          throw Object.assign(new Error("Usa Desde fase de grupos y Cruces entre grupos para el fixture personalizado."), { statusCode: 400 });
+        }
+        const { rows: [guardada] } = await client.query(
+          "SELECT fixture_personalizado FROM evento_playoff_config WHERE evento_id = $1", [evento_id]
+        );
+        fixture = validarFixture(payload.fixture_personalizado ?? guardada?.fixture_personalizado, letras, clasificadosPorGrupo, incluirTercerPuesto);
+        await client.query("SELECT id FROM eventos WHERE id = $1 FOR UPDATE", [evento_id]);
+        const existente = await client.query("SELECT 1 FROM partidos_eliminatoria WHERE evento_id = $1 LIMIT 1", [evento_id]);
+        if (existente.rowCount && (actual.playoff_plantilla !== plantillaLlave ||
+            JSON.stringify(fixture) !== JSON.stringify(validarFixture(guardada?.fixture_personalizado, letras, clasificadosPorGrupo, incluirTercerPuesto)))) {
+          throw Object.assign(new Error("Esta categoría ya tiene una llave generada. Edita su número desde Playoff / Llave."), { statusCode: 409 });
+        }
+      }
       const crucesGrupos =
         origen === "grupos" && metodoClasificacion === "cruces_grupos"
           ? this.normalizarCrucesPlayoffInput(
@@ -1482,17 +1483,19 @@ class Eliminatoria {
             origen,
             metodo_clasificacion,
             cruces_grupos,
+            fixture_personalizado,
             plantilla_llave,
             incluir_tercer_puesto,
             guardado_por_usuario_id,
             updated_at
           )
-          VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, CURRENT_TIMESTAMP)
+          VALUES ($1, $2, $3, $4::jsonb, $8::jsonb, $5, $6, $7, CURRENT_TIMESTAMP)
           ON CONFLICT (evento_id)
           DO UPDATE SET
             origen = EXCLUDED.origen,
             metodo_clasificacion = EXCLUDED.metodo_clasificacion,
             cruces_grupos = EXCLUDED.cruces_grupos,
+            fixture_personalizado = COALESCE(EXCLUDED.fixture_personalizado, evento_playoff_config.fixture_personalizado),
             plantilla_llave = EXCLUDED.plantilla_llave,
             incluir_tercer_puesto = EXCLUDED.incluir_tercer_puesto,
             guardado_por_usuario_id = EXCLUDED.guardado_por_usuario_id,
@@ -1506,6 +1509,7 @@ class Eliminatoria {
           plantillaLlave,
           incluirTercerPuesto,
           Number.isFinite(Number.parseInt(userId, 10)) ? Number.parseInt(userId, 10) : null,
+          fixture ? JSON.stringify(fixture) : null,
         ]
       );
 
@@ -2747,8 +2751,8 @@ class Eliminatoria {
         null,
         conn
       );
-      if (plantillaLlave === PLANTILLA_INTEREMPRESARIAL) {
-        throw new Error("La plantilla Interempresarial define todas las rondas. Úsala al generar una llave nueva.");
+      if ([PLANTILLA_INTEREMPRESARIAL, "fixture_personalizado"].includes(plantillaLlave)) {
+        throw new Error("Esta plantilla define todas las rondas. Úsala al generar una llave nueva.");
       }
       const capacidadPrimeraRonda = primeraRonda.length * 2;
       const sembradoEsperado = esperado.slice(0, capacidadPrimeraRonda);
@@ -3094,7 +3098,13 @@ class Eliminatoria {
       Number.parseInt(config?.evento?.eliminatoria_equipos, 10) || capacidadPrimeraRonda || null;
 
     let esperado = [];
-    if (metodo === "tabla_unica") {
+    if (plantillaLlave === "fixture_personalizado") {
+      esperado = obtenerSembradoFixture({ rondas: { inicial: [...primeraRonda].sort((a, b) =>
+        (a.partido_numero_original ?? a.partido_numero) - (b.partido_numero_original ?? b.partido_numero)
+      ).map((slot) => ({
+        local: slot.seed_local_ref, visitante: slot.seed_visitante_ref,
+      })) } }, clasificadosData.grupos);
+    } else if (metodo === "tabla_unica") {
       const enfrentamientosDirectos = await this.obtenerMapaEnfrentamientosDirectosEvento(
         evento_id,
         config?.evento?.sistema_puntuacion || "tradicional",
@@ -3131,7 +3141,7 @@ class Eliminatoria {
     );
     const hayVacantesVigentes =
       esperadosNormalizados.length > 0 &&
-      esperadosNormalizados.some((entry) => !Number.isFinite(Number(entry?.equipo_id)));
+      esperadosNormalizados.some((entry) => !(entry.equipo_id > 0));
     if (hayVacantesVigentes) {
       return {
         consistente: false,
@@ -3396,6 +3406,19 @@ class Eliminatoria {
     return { actualizados };
   }
 
+  static formatearReferenciasAvance(slots) {
+    return slots.map((slot) => {
+      for (const lado of ["local", "visitante"]) {
+        const numero = slot[`fuente_${lado}_numero`];
+        const campo = `seed_${lado}_ref`;
+        if (numero != null && /^(GP|PP|W12-)\d+$/.test(slot[campo] || "")) {
+          slot[campo] = slot[campo].replace(/\d+$/, String(numero));
+        }
+      }
+      return slot;
+    });
+  }
+
   static async obtenerPorEvento(evento_id, db = pool) {
     await this.asegurarEsquema(db);
     await this.sincronizarResultadosDesdePartidosEnlazados(evento_id, db);
@@ -3405,6 +3428,7 @@ class Eliminatoria {
              el.nombre AS equipo_local_nombre, ev.nombre AS equipo_visitante_nombre,
              g.nombre AS ganador_nombre,
              el.logo_url AS equipo_local_logo, ev.logo_url AS equipo_visitante_logo,
+             fl.numero_visible AS fuente_local_numero, fv.numero_visible AS fuente_visitante_numero,
              p.estado,
              p.fecha_partido,
              p.hora_partido,
@@ -3421,13 +3445,15 @@ class Eliminatoria {
       LEFT JOIN equipos ev ON pe.equipo_visitante_id = ev.id
       LEFT JOIN equipos g ON pe.ganador_id = g.id
       LEFT JOIN partidos p ON pe.partido_id = p.id
+      LEFT JOIN partidos_eliminatoria fl ON fl.id = pe.slot_local_id
+      LEFT JOIN partidos_eliminatoria fv ON fv.id = pe.slot_visitante_id
       WHERE pe.evento_id = $1
       ORDER BY
         array_position($2::varchar[], pe.ronda),
         pe.partido_numero
     `;
     const r = await db.query(q, [evento_id, RONDAS_ORDEN]);
-    return r.rows;
+    return this.formatearReferenciasAvance(r.rows);
   }
 
   static async obtenerPorRonda(evento_id, ronda, db = pool) {
@@ -3438,6 +3464,7 @@ class Eliminatoria {
       SELECT pe.*,
              el.nombre AS equipo_local_nombre, ev.nombre AS equipo_visitante_nombre,
              g.nombre AS ganador_nombre,
+             fl.numero_visible AS fuente_local_numero, fv.numero_visible AS fuente_visitante_numero,
              p.estado,
              p.fecha_partido,
              p.hora_partido,
@@ -3454,11 +3481,13 @@ class Eliminatoria {
       LEFT JOIN equipos ev ON pe.equipo_visitante_id = ev.id
       LEFT JOIN equipos g ON pe.ganador_id = g.id
       LEFT JOIN partidos p ON pe.partido_id = p.id
+      LEFT JOIN partidos_eliminatoria fl ON fl.id = pe.slot_local_id
+      LEFT JOIN partidos_eliminatoria fv ON fv.id = pe.slot_visitante_id
       WHERE pe.evento_id = $1 AND pe.ronda = $2
       ORDER BY pe.partido_numero
     `;
     const r = await db.query(q, [evento_id, ronda]);
-    return r.rows;
+    return this.formatearReferenciasAvance(r.rows);
   }
 
   static async propagarResultadoSlot(slotId, { ganadorId = null, perdedorId = null } = {}, db = pool) {
@@ -4093,10 +4122,43 @@ class Eliminatoria {
     return this.obtenerPorEvento(evento_id, db);
   }
 
+  static async generarFixturePersonalizado(eventoId, fixture, entradas, db) {
+    const porRonda = new Map();
+    for (const [ronda, filas] of Object.entries(fixture.rondas)) {
+      const inicial = porRonda.size === 0;
+      const anterior = ronda === "tercer_puesto" ? porRonda.get("semifinal") : [...porRonda.values()].at(-1);
+      const slots = [];
+      for (const [indice, fila] of filas.entries()) {
+        const fuentes = [fila.local, fila.visitante].map((valor) => {
+          if (inicial) return { seed: valor, tipo: "ganador" };
+          if (valor.startsWith("MP")) return { seed: valor, tipo: "mejor_perdedor" };
+          const previo = anterior[Number(valor.slice(1)) - 1];
+          const pierde = valor.startsWith("P");
+          return { id: previo.id, seed: `${pierde ? "PP" : "GP"}${previo.partido_numero}`, tipo: pierde ? "perdedor" : "ganador" };
+        });
+        const [local, visitante] = fuentes;
+        const slot = await this.crearSlot(
+          eventoId, ronda, indice + 1,
+          inicial ? entradas[indice * 2].equipo_id : null,
+          inicial ? entradas[indice * 2 + 1].equipo_id : null,
+          local.id, visitante.id, local.tipo, visitante.tipo, db
+        );
+        await db.query(
+          `UPDATE partidos_eliminatoria SET numero_visible = $2, seed_local_ref = $3, seed_visitante_ref = $4 WHERE id = $1`,
+          [slot.id, fila.numero, local.seed, visitante.seed]
+        );
+        slots.push(slot);
+      }
+      porRonda.set(ronda, slots);
+    }
+    return this.obtenerPorEvento(eventoId, db);
+  }
+
   static async sincronizarMejoresPerdedores12vos(evento_id, db = pool) {
     await this.asegurarEsquema(db);
     const config = await this.obtenerConfiguracionPlayoff(evento_id, db);
-    if (!this.usaPlantillaMejoresPerdedores12vos(config?.configuracion?.plantilla_llave)) {
+    if (!this.usaPlantillaMejoresPerdedores12vos(config?.configuracion?.plantilla_llave) &&
+        config?.configuracion?.plantilla_llave !== "fixture_personalizado") {
       return { aplicado: false, motivo: "plantilla_no_aplica" };
     }
 
@@ -4314,6 +4376,21 @@ class Eliminatoria {
         clasificadosPorGrupo,
         client
       );
+      const personalizado = plantillaLlave === "fixture_personalizado";
+      let fixture = null;
+      if (personalizado) {
+        if (!opciones.simular) await client.query("SELECT id FROM eventos WHERE id = $1 FOR UPDATE", [evento_id]);
+        const existente = await client.query("SELECT 1 FROM partidos_eliminatoria WHERE evento_id = $1 LIMIT 1", [evento_id]);
+        if (existente.rowCount) {
+          throw Object.assign(new Error("Esta categoría ya tiene una llave generada. Usa Editar número para ajustar sus etiquetas."), { statusCode: 409 });
+        }
+        const { rows: [config] } = await client.query(
+          "SELECT fixture_personalizado FROM evento_playoff_config WHERE evento_id = $1", [evento_id]
+        );
+        const letras = clasificadosData.grupos.map((grupo) => String(grupo.grupo_letra).trim().toUpperCase());
+        if (metodo !== "cruces_grupos") throw Object.assign(new Error("El fixture personalizado requiere Cruces entre grupos."), { statusCode: 400 });
+        fixture = validarFixture(config?.fixture_personalizado, letras, clasificadosPorGrupo, incluirTercerPuesto);
+      }
       if (plantillaLlave === PLANTILLA_INTEREMPRESARIAL) {
         const letras = clasificadosData.grupos.map((grupo) => String(grupo.grupo_letra).trim().toUpperCase());
         this.validarFormatoInterempresarial("grupos", metodo, clasificadosPorGrupo, letras);
@@ -4353,7 +4430,14 @@ class Eliminatoria {
         clasificados_por_grupo: clasificadosPorGrupo,
       };
 
-      if (plantillaLlave === "manual_asistida") {
+      if (personalizado) {
+        entradas = obtenerSembradoFixture(fixture, clasificadosData.grupos);
+        const equipos = entradas.map(({ equipo_id }) => equipo_id);
+        if ((!opciones.simular && equipos.some((id) => !id)) ||
+            new Set(equipos.filter(Boolean)).size !== equipos.filter(Boolean).length) {
+          throw Object.assign(new Error("Completa los clasificados del fixture y revisa que los equipos sean distintos."), { statusCode: 400 });
+        }
+      } else if (plantillaLlave === "manual_asistida") {
         const manual = this.construirSembradoManualDesdePayload(
           clasificadosData,
           opciones?.sembrado_manual
@@ -4387,7 +4471,7 @@ class Eliminatoria {
       }
 
       const entradasValidas = entradas.filter((x) => Number.isFinite(Number(x?.equipo_id)));
-      if (entradasValidas.length < 2) {
+      if (!personalizado && entradasValidas.length < 2) {
         throw new Error("No hay suficientes equipos clasificados para generar playoff");
       }
 
@@ -4395,7 +4479,9 @@ class Eliminatoria {
       const cantidadSolicitada = Number.isFinite(cantidadBody) ? cantidadBody : null;
 
       const usaMejoresPerdedores12vos = this.usaPlantillaMejoresPerdedores12vos(plantillaLlave);
-      const bracket = usaMejoresPerdedores12vos
+      const bracket = personalizado
+        ? await this.generarFixturePersonalizado(evento_id, fixture, entradas, client)
+        : usaMejoresPerdedores12vos
         ? await this.generarBracketPlantillaMejoresPerdedores12vos(
             evento_id,
             entradas,
@@ -4433,7 +4519,7 @@ class Eliminatoria {
           grupos: clasificadosData.grupos,
           plantilla_llave: plantillaLlave,
           incluir_tercer_puesto: incluirTercerPuesto,
-          mejores_perdedores_habilitado: usaMejoresPerdedores12vos,
+          mejores_perdedores_habilitado: usaMejoresPerdedores12vos || fixture?.equipos === 24,
         },
       };
     } catch (error) {
