@@ -1,3 +1,17 @@
+## 2026-12-13 - Punto de continuidad de eliminatorias
+
+- El código quedó publicado en `main` en `6b114ba`. Este cierre actualiza la documentación del trabajo del 11 y 12 de diciembre.
+- **Fixture personalizado** se usa antes de generar la llave. El mapa guardado por categoría define la proyección y la generación. **Editar número** se usa sobre un partido existente y cambia la etiqueta sin redirigir a su ganador o perdedor. El intercambio de posiciones del 11-dic es un antecedente. [Guía operativa](GUIA_OPERATIVA_CLIENTE_LT_C.md#armar-y-programar-las-eliminatorias)
+- **Verificación registrada**. 44 pruebas de backend aprobadas, una omitida por requerir PostgreSQL local y comprobación simulada del editor de 24 equipos con mejores perdedores y tercer puesto.
+
+### Para retomar
+
+1. Confirmar el despliegue en Railway y la aplicación de las migraciones 082 y 083. La 083 agrega la etiqueta `numero_visible` y el mapa `fixture_personalizado`.
+2. En una categoría de prueba, cargar la base Interempresarial, ajustar un número y una fuente de avance, guardar y comparar la proyección y el gráfico exportable. Generar la llave con ese mapa.
+3. En la llave generada, cambiar un número por uno libre. Verificar que la planilla, la programación y el enlace al cupo siguiente correspondan al mismo partido. Registrar un resultado y comprobar que el ganador avance a ese cupo.
+4. En el formato de 24 equipos, cerrar los doceavos y verificar MP1 a MP4 en los cupos elegidos. Programar los cruces confirmados de la ronda siguiente.
+5. Los pendientes anteriores de finanzas, planillas y transmisiones se mantienen en el cierre del 04-dic.
+
 ## 2026-12-12 - Fixture personalizado y número visible del partido
 
 - **Editar número** guarda una etiqueta independiente. Actualiza las referencias visibles del partido y conserva sus enlaces de avance, equipos, programación y planilla. El intercambio de posiciones del 11-dic queda como antecedente histórico.

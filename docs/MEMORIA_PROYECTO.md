@@ -1,13 +1,13 @@
 # Memoria de continuidad LT&C
 
-Actualizada el 2026-12-11 (America/Guayaquil).
+Actualizada el 2026-12-13 (America/Guayaquil).
 
-## Último trabajo de eliminatorias (11-dic)
+## Último trabajo de eliminatorias
 
-- La Liga Interempresarial usa cuatro grupos A–D y seis clasificados por grupo. La plantilla oficial define los doce partidos de doceavos, cuatro cupos de mejores perdedores, el recorrido hasta la final y el tercer puesto opcional.
-- Para corregir un Pn de una llave generada, usa **Editar número** en el cruce pendiente y selecciona otro Pn de la misma ronda. Los enlaces de avance siguen a la posición y los partidos conservan sus horarios y planillas. La migración 082 guarda el número original para el diagnóstico de clasificación.
-- Usa **Auto-programar fechas** por ronda cuando estén confirmados los dos rivales. El asistente conserva horarios completos por defecto y continúa al día siguiente cuando se llena la franja.
-- Código publicado hasta `6c8f702`. Quedan por confirmar el despliegue y la migración 082 en producción, y por probar el flujo íntegro en una categoría real. [Cierre y pruebas](BITACORA_AVANCES.md#2026-12-11---cierre-del-trabajo-de-eliminatorias)
+- Código publicado en `main` hasta `6b114ba`. **Fixture personalizado** permite definir números, cupos de grupo y fuentes de avance antes de generar una llave. Admite 2, 4, 8, 16, 24 o 32 equipos e incluye la base editable Interempresarial.
+- En una llave generada, **Editar número** cambia la etiqueta y las referencias visibles. El mismo partido conserva equipos, horario, planilla y conexiones de avance. El número debe estar libre en su ronda. Los intercambios realizados con la función anterior se conservan.
+- **Auto-programar fechas** agenda por ronda los cruces confirmados y conserva los horarios completos por defecto. [Guía operativa](GUIA_OPERATIVA_CLIENTE_LT_C.md#armar-y-programar-las-eliminatorias)
+- Para retomar, confirma el despliegue y las migraciones 082 y 083 en Railway. Después prueba la proyección, la generación, la renumeración y el avance de un ganador. [Punto de continuidad](BITACORA_AVANCES.md#2026-12-13---punto-de-continuidad-de-eliminatorias)
 
 ## Trabajo anterior de Finanzas y Planilla: saldos a favor, walkover, tarjetas técnicas y mora (04-dic, parte 2)
 

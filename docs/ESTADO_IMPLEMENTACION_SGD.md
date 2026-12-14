@@ -1,3 +1,9 @@
+## 2026-12-13 - Estado vigente de eliminatorias
+
+- **Fixture personalizado**. El organizador elige números, cupos y fuentes por ronda. El mapa guardado se usa en la proyección y al generar una llave.
+- **Numeración visible**. Se puede corregir la etiqueta de cada partido con un número libre en la misma ronda. Los enlaces de avance siguen asociados al mismo partido. Esta es la operación vigente desde `6b114ba`.
+- **Verificación**. 44 pruebas aprobadas y una integración con PostgreSQL omitida. Pendientes el despliegue, las migraciones 082 y 083 en Railway y la validación integral en una categoría. [Punto de continuidad](BITACORA_AVANCES.md#2026-12-13---punto-de-continuidad-de-eliminatorias)
+
 ## 2026-12-11 - Eliminatorias y fixture Interempresarial
 
 - **Programación**. Implementados el agendamiento individual y el agendamiento por ronda para cruces con equipos confirmados. El asistente valida la franja diaria y conserva los horarios completos por defecto.
