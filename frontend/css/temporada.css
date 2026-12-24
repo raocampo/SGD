@@ -131,6 +131,101 @@ body.ltc-temporada-anio-nuevo .ltc-temporada-particulas i:nth-child(3n + 1) {
   color: rgba(255, 255, 255, 0.92);
 }
 
+/* Gorro sobre el emblema del logo (posición relativa a la caja del logo) */
+body.ltc-temporada .ltc-temporada-logo {
+  position: relative;
+  overflow: visible;
+}
+
+.ltc-temporada-gorro {
+  position: absolute;
+  top: -10%;
+  left: 5%;
+  width: 21%;
+  pointer-events: none;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+
+.ltc-temporada-gorro svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Pop-up de saludo */
+.ltc-temporada-popup {
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  padding: 44px 32px 32px;
+  overflow: auto;
+  color: #fff;
+  text-align: center;
+  background: var(--temporada-fondo);
+  border: 2px solid var(--temporada-acento);
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.ltc-temporada-popup::backdrop {
+  background: rgba(10, 14, 22, 0.72);
+}
+
+.ltc-temporada-popup-logo {
+  width: min(260px, 80%);
+  margin: 0 auto 24px;
+  padding: 10px;
+  background: #313131;
+  border-radius: 10px;
+}
+
+.ltc-temporada-popup-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ltc-temporada-popup .ltc-home-eyebrow {
+  color: var(--temporada-acento);
+}
+
+.ltc-temporada-popup h2 {
+  margin: 0 0 12px;
+  color: #fff;
+  font-family: "Barlow Condensed", "Sora", sans-serif;
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.ltc-temporada-popup p {
+  margin: 0 0 12px;
+}
+
+.ltc-temporada-popup .ltc-home-btn {
+  margin-top: 10px;
+}
+
+.ltc-temporada-cerrar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #fff;
+  font-size: 1.3rem;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.ltc-temporada-cerrar:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
 @keyframes ltcTemporadaLuces {
   50% { filter: brightness(0.8); }
 }

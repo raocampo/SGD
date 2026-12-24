@@ -1,7 +1,8 @@
 ## 2026-12-24 - Decoración temporal de la portada por Navidad y Año Nuevo
 
 - La portada LT&C muestra luces bajo el encabezado, nieve o confeti en el hero, una etiqueta de saludo y una tarjeta con mensaje y acceso a Contacto.
-- Cambia sola según la hora de Ecuador: Navidad hasta el 26-dic, fin de año del 27 al 31-dic y Año Nuevo del 1 al 6-ene-2027. Desde el 7-ene no muestra nada ni descarga el CSS.
+- Cambia sola según la hora de Ecuador: Navidad hasta el 27-dic, feliz año 2027 desde el 28-dic y Año Nuevo del 1 al 3-ene-2027. Desde el 4-ene no muestra nada ni descarga el CSS.
+- El logo del encabezado lleva gorro navideño o de fiesta. Un pop-up muestra el saludo una vez al día por visitante y fase; se cierra con la X, Escape, el botón o un clic fuera.
 - No aplica a las landings de organizadores (`/liga/<slug>` y `?organizador=`). Respeta la preferencia de movimiento reducido.
 - Vista previa: `/?temporada=navidad`, `fin-de-anio`, `anio-nuevo` u `off`.
 - Archivos: `frontend/js/temporada.js` (fechas y textos) y `frontend/css/temporada.css`. Para retirarla, borrar ambos y su `<script>` en `frontend/index.html`.
