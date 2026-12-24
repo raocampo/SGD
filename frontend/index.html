@@ -654,7 +654,7 @@
   <footer class="ltc-footer ltc-home-footer">
     <div class="container ltc-footer-inner ltc-home-footer-inner">
       <img id="ltc-footer-logo" src="assets/ltc/home/ltc-logo-dark-horizontal-crop.jpeg" alt="LT&C Loja Torneo & Competencias" />
-      <p class="ltc-footer-copy" id="ltc-footer-copy">LT&C &copy; 2026. Loja Torneos & Competencias. Desarrollado por <a href="https://corpsimtelec.com" target="_blank" rel="noopener noreferrer">CorpSimtelec</a>.</p>
+      <p class="ltc-footer-copy" id="ltc-footer-copy">LT&C &copy; <span id="ltc-footer-anio">2026</span>. Loja Torneos & Competencias. Desarrollado por <a href="https://corpsimtelec.com" target="_blank" rel="noopener noreferrer">CorpSimtelec</a>.</p>
       <div class="ltc-footer-social">
         <a id="ltc-footer-facebook" href="https://www.facebook.com/LojaTorneosCompetencia" target="_blank" rel="noopener noreferrer" aria-label="Facebook LT&C"><i class="fab fa-facebook-f"></i></a>
         <a id="ltc-footer-instagram" href="https://www.instagram.com/lojatorneoycompetencia" target="_blank" rel="noopener noreferrer" aria-label="Instagram LT&C"><i class="fab fa-instagram"></i></a>
@@ -667,7 +667,12 @@
   <script src="js/api.js"></script>
   <script src="js/portal.js"></script>
   <script src="js/public-pricing.js"></script>
+  <!-- TEMPORAL Navidad 2026 / Año Nuevo 2027: se apaga solo el 7-ene-2027 (ver js/temporada.js) -->
+  <script src="js/temporada.js"></script>
   <script>
+    const anioPie = document.getElementById("ltc-footer-anio");
+    if (anioPie) anioPie.textContent = new Date().getFullYear();
+
     // Con <base href="/"> los enlaces "#seccion" apuntarian a "/#seccion" y sacarian
     // al visitante de una landing servida en /liga/<slug>. Interceptamos para hacer
     // scroll dentro de la pagina actual sin navegar.
