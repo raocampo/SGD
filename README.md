@@ -4,7 +4,9 @@ Sistema web para administracion de campeonatos: eventos/categorias, equipos, jug
 
 Produccion actual: `https://ltyc.corpsimtelec.com/`.
 
-Estado del proyecto (cierre 2026-06-02 America/Guayaquil, continuar 2026-06-03): funcional en flujo principal; CMS institucional en cierre operativo, coexistencia web/mobile validada con QA automatizado, modulo de pases extendido con contabilidad e historial por jugador/equipo, tablas con clasificacion por grupo, eliminacion automatica/manual por categoria, configuracion compartida de playoff y clasificacion manual sugerida con candidatos externos del evento. Despliegue Render ya validado con PostgreSQL remoto y soporte para `uploads` en disco persistente. Portal publico ya expone `Playoff` por categoria, incorpora base de branding/publicidad por organizador, endurece filtros de publicacion y evita exponer cedulas en fichas/nominas publicas. La portada publica ahora muestra solo torneos `en_curso`, con grilla compacta 3/2/1 y cards centradas para pantallas grandes; `torneos.html` lista solamente torneos `en_curso`, `inscripcion` y `finalizado`, dejando fuera `borrador`, `planificacion` y `suspendido`. El panel web ya cierra sesion por inactividad tras 1 hora y la gestion de jugadores permite reutilizar la misma cedula en distintas categorias, manteniendo el bloqueo solo dentro de la misma categoria/evento. La nomina de jugadores ya puede quedar asociada directamente al `evento_id`, de modo que un mismo equipo reutilizado en varias categorias deje de compartir plantel por accidente. El ajuste de foto para carné ahora guarda un recorte estable para que preview y PDF coincidan, y el encuadre puede ajustarse con arrastre directo, guia visual de rostro y accion de restablecer. En eliminatorias ya se soporta la plantilla `Mejores perdedores (24 -> 12vos -> 8vos)` con cupos `MP1..MP4` calculados segun ranking deportivo; la categoria es la fuente de verdad para `playoff_plantilla` y `playoff_tercer_puesto`, y la llave permite editar manualmente cruces pendientes sin repetir equipos dentro de la misma ronda. Ademas ya existe la plantilla `manual_asistida`, que parte de una sugerencia balanceada y deja al organizador definir el orden `P1..Pn` antes de generar la llave real. La plantilla publicable del playoff ya admite fondo personalizado, conectores reforzados, anchos dinamicos por texto y bloque compacto de `Tercer y cuarto` para exportacion `PNG/PDF`. La API mobile queda ampliada para crear campeonatos y categorias con colores, morosidad, tabla acumulada, playoff, carnet, juveniles, ascendentes y estados normalizados de planilla.
+Estado revisado el **2026-12-28 (America/Guayaquil)**: repositorio actualizado hasta `c79992f`. El sistema incluye co-organizador, planillas y finanzas por categoría, transmisiones con OBS/Prism y publicidad, fixture personalizado y edición independiente del número visible. La portada incorpora decoración temporal de Navidad/Año Nuevo con apagado automático el 4-ene-2027. Producción documentada en Railway (backend) y Vercel (frontend); el despliegue actual no se comprobó en esta sesión.
+
+Para continuar: [Pendientes actuales](docs/PENDIENTES_ACTUALES.md), [Memoria del proyecto](docs/MEMORIA_PROYECTO.md) y [Bitácora](docs/BITACORA_AVANCES.md). Prioridad funcional: confirmar las migraciones 082/083 y validar el flujo completo de eliminatorias. Los cierres antiguos se conservan como referencia histórica.
 
 ## Tabla de Contenidos
 - [1. Vision General](#1-vision-general)
@@ -32,7 +34,14 @@ Flujo principal operativo:
 6. Registrar planilla de partido (resultado, goles, tarjetas, pagos, observaciones).
 7. Consultar tablas y portal publico.
 
-## Novedades Recientes (2026-06-02)
+## Novedades Recientes (2026-12-28)
+
+- `git pull --ff-only` completado de `dce1460` a `c79992f`; los 90 archivos locales previos coincidían con el remoto y quedaron verificados contra el respaldo stash conservado.
+- Recibidos los cambios de eliminatorias, finanzas/planillas, transmisiones y decoración estacional de portada.
+- Pruebas locales: backend **44 aprobadas / 1 omitida / 0 fallos**, guards frontend **49/49 PASS**, publicación de jornadas/logos **PASS** y sintaxis de `temporada.js` **OK**. Sin acceso a BD ni verificación nueva en producción.
+- Documentación y pendientes consolidados en [Pendientes actuales](docs/PENDIENTES_ACTUALES.md).
+
+## Referencia histórica (2026-06-02)
 - Sincronizacion y publicacion:
   - `git pull` ejecutado sobre `main`; resultado `Already up to date`.
   - Commits publicados en `origin/main` para revisar en produccion:
@@ -604,58 +613,16 @@ Resumen rapido (detalle completo en `docs/ESTADO_IMPLEMENTACION_SGD.md`):
    - Commit con mensaje claro por modulo.
 
 ## 11. Pendientes Prioritarios
-### Para continuar el 2026-06-03
-1. Revisar Render despues del deploy de `e8f62af`:
-   - `index.html`: portada solo con torneos `en_curso`, cards compactas y centradas en pantallas grandes.
-   - `torneos.html`: listado con `en_curso`, `inscripcion`, `finalizado`; sin `borrador`, `planificacion` ni `suspendido`.
-   - Header publico: comprobar que `Contacto`, `Registrarse` e `Ingresar` no se encimen.
-2. Probar viewports reales:
-   - escritorio grande tipo 1920px,
-   - laptop 1366px,
-   - tablet 768px,
-   - movil 390px.
-3. Si Render conserva cache, forzar recarga dura del navegador antes de evaluar CSS/JS.
-4. Si aparece un nuevo desajuste visual, tomar captura y ajustar solo `frontend/css/portal.css` salvo que el problema sea de datos.
 
-### Pendientes generales
-1. Pruebas E2E con datos reales (flujo completo).
-2. Validar en operacion real la nueva eliminacion manual por categoria, la promocion automatica de elegibles y la clasificacion manual sugerida antes de cerrar reglas de playoff.
-3. Cierre de planillaje oficial (detalle visual y de impresion).
-4. RBAC (autenticacion + roles).
-5. Completar endurecimiento de seguridad:
-   - rotacion operativa de secretos productivos (`DATABASE_URL`, `JWT_SECRET`),
-   - politica final de cambio de contraseña y expiracion si el cliente la requiere.
-6. Completar perfil de organizador en usuarios: alinear alta/edicion con los datos base usados por `Mi Landing` (`nombre de la organizacion`, `logo`, contacto minimo).
-7. Habilitar en el portal del organizador la creacion y gestion de usuarios con rol `dirigente` y `tecnico`.
-8. En registro publico desde cards de planes pagados, agregar campos:
-   - `nombre de la organizacion` (obligatorio),
-   - `logo` (opcional),
-   - `lema` (opcional).
-9. Implementar flujo comercial de onboarding:
-   - al seleccionar plan pagado -> formulario de registro completo -> pagina/formulario de cobro -> pasarela de pago.
-10. Eliminatorias completas (llaves, reglas operativas y eventual partido extra/reclasificacion automatizado si el cliente lo define).
-11. Financiero avanzado (multas automaticas, bloqueos por morosidad, reportes ejecutivos).
-12. Responsive web/mobile operativo:
-   - auditoria visual por pantallas principales en 390x844 y 768x1024,
-   - cierre de desbordes, tablas, formularios largos, barras de acciones y navegacion tactil,
-   - prioridad en `portal.html`, `index.html?organizador`, panel organizador, planilla, tablas, finanzas, facturacion y transmisiones.
-13. Plan mobile orientado a app instalable en tiendas:
-   - contrato backend mobile ampliado para alta de campeonato/categoria y planillaje,
-   - ejecutar `npm run e2e:mobile-flow` con credenciales reales despues del deploy,
-   - alinear payload final con el cliente mobile antes de publicar build,
-   - Android (Play Store),
-   - iOS (App Store).
-14. Modulo de transmision en vivo (Streamer):
-   - transmision de partidos directamente desde la plataforma sin contratar servicios externos,
-   - streaming WebRTC desde camara/pantalla del navegador del operador o camarografo,
-   - sala de transmision por partido con URL publica compartible para espectadores,
-   - panel de control del streamer: iniciar/detener transmision, titulo del partido, overlay de marcador en tiempo real,
-   - vista publica de transmision embebida en `portal.html` (tab "En Vivo" por categoria/campeonato),
-   - senalizacion WebRTC via Socket.io en el backend (servidor de senalizacion ligero),
-   - grabacion opcional del stream en disco/CDN para reproduccion posterior.
-15. Dashboard de estadisticas (IMPLEMENTADO — ver §11.2):
-   - Dashboard Organizador (`portal-admin.html`): KPIs financieros, grafico de ingresos por concepto (Chart.js), proximos encuentros y equipos morosos.
-   - Dashboard Administrador (`admin.html`): vision comercial — organizadores por plan, MRR estimado, metricas globales y tabla de organizadores.
+La lista vigente está en [Pendientes actuales](docs/PENDIENTES_ACTUALES.md), actualizada el 28-dic-2026.
+
+1. Confirmar despliegue y migraciones 082/083 en Railway; validar fixture personalizado, proyección, generación, etiqueta visible, avance y programación por ronda.
+2. Revisar la portada estacional en producción: fin de año desde el 28-dic, Año Nuevo el 1-ene y desactivación el 4-ene-2027.
+3. Acompañar las correcciones financieras pendientes del usuario y validar mora, tarjetas técnicas y saldos a favor. Banco de Loja ya está corregido según el cierre del 04-dic.
+4. Probar transmisiones con OBS real, anuncios y almacenamiento persistente; completar QA operativo por rol y mobile con usuarios de prueba.
+5. Resolver decisiones de walkover por campeonato, impresión de técnicas y partidos históricos; obtener proveedor de correo y credenciales de pasarelas/QA mobile. El código de pertenencia sigue en espera.
+
+Seguridad de transmisiones implementada el 20-nov y TURN descartado. Los planes y novedades anteriores conservan su fecha y deben contrastarse con la lista vigente antes de abrir trabajo. Las secciones siguientes son antecedentes de implementación.
 
 ## 11.2. Plan de Implementacion — Dashboard de Estadisticas
 

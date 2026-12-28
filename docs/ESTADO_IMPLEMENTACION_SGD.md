@@ -1,4 +1,12 @@
-## 2026-12-13 - Estado vigente de eliminatorias
+## 2026-12-28 - Estado vigente y siguientes pasos
+
+- Repositorio actualizado con `git pull --ff-only` hasta `c79992f`; 90 archivos locales previos verificados idénticos al remoto y conservados en respaldo stash. Documentación de continuidad actualizada.
+- Portada: decoración temporal implementada, con fase de fin de año del 28 al 31-dic, Año Nuevo del 1 al 3-ene y desactivación el 4-ene (hora de Ecuador). Pendiente confirmar visualmente en producción; copyright dinámico permanente.
+- Eliminatorias: fixture personalizado, etiqueta visible independiente y programación por ronda implementados. Siguen pendientes la confirmación del despliegue, migraciones 082/083 y QA integral con una categoría de prueba.
+- Pruebas locales del 28-dic: backend **44 PASS / 1 omitida / 0 fallos**, guards **49/49 PASS**, regresión de publicación/logos **PASS** y sintaxis estacional **OK**. Sin acceso a BD ni producción; no acreditan despliegue ni QA visual.
+- Lista vigente: [Pendientes actuales](PENDIENTES_ACTUALES.md). Las entradas inferiores conservan el estado histórico de su fecha: Banco de Loja fue corregido el 04-dic, seguridad de transmisiones implementada el 20-nov y TURN descartado.
+
+## 2026-12-13 - Estado de eliminatorias al cierre de esa fecha
 
 - **Fixture personalizado**. El organizador elige números, cupos y fuentes por ronda. El mapa guardado se usa en la proyección y al generar una llave.
 - **Numeración visible**. Se puede corregir la etiqueta de cada partido con un número libre en la misma ronda. Los enlaces de avance siguen asociados al mismo partido. Esta es la operación vigente desde `6b114ba`.

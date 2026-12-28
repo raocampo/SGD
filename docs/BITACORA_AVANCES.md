@@ -1,3 +1,12 @@
+## 2026-12-28 - Git pull y continuidad documental
+
+- `git pull --ff-only` completado de `dce1460` a `c79992f`. El primer intento protegió los archivos locales que habría sobrescrito. Los 64 archivos modificados y 26 nuevos coincidían con `origin/main`; se guardaron en el stash `respaldo previo a pull y continuidad 2026-12-28` y, tras el pull, se verificaron los 90 contra `HEAD`, sin diferencias. El respaldo se conserva y no necesita reaplicarse.
+- Incorporado el historial de co-organizador, finanzas/planillas, transmisiones, fixture personalizado y decoración temporal de Navidad/Año Nuevo. La sincronización no confirma su despliegue actual.
+- Creada la lista [Pendientes actuales](PENDIENTES_ACTUALES.md), con prioridad en migraciones 082/083 y QA integral de eliminatorias; comprobaciones fechadas de la portada; correcciones financieras por el usuario; pruebas reales de OBS y decisiones/insumos pendientes.
+- Actualizados README, índice, memoria y estado. Corregidas referencias obsoletas: Banco de Loja ya corregido, seguridad de transmisiones implementada el 20-nov, TURN descartado y acceso a BD recuperado el 04-dic (sin comprobación actual).
+- Verificación local: `node --test backend/tests/*.test.js` con integración PostgreSQL desactivada: **44 aprobadas, 1 omitida, 0 fallos**; `npm --prefix backend run smoke:frontend`: **49/49 PASS**; `node backend/scripts/qaPublicacionJornadas.js`: **PASS**; `node --check frontend/js/temporada.js`: **OK**.
+- Sin servidores iniciados, migraciones ejecutadas ni consultas/escrituras a BD o servicios de producción. No se acreditó QA visual nuevo. Próximo bloque: confirmar despliegue/migraciones de eliminatorias y validar proyección → generación → etiqueta visible → avance → programación por ronda.
+
 ## 2026-12-24 - Decoración temporal de la portada por Navidad y Año Nuevo
 
 - La portada LT&C muestra luces bajo el encabezado, nieve o confeti en el hero, una etiqueta de saludo y una tarjeta con mensaje y acceso a Contacto.

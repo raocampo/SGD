@@ -1,6 +1,15 @@
 # Memoria de continuidad LT&C
 
-Actualizada el 2026-12-13 (America/Guayaquil).
+Actualizada el 2026-12-28 (America/Guayaquil).
+
+## Para retomar ahora
+
+- Leer [Pendientes actuales](PENDIENTES_ACTUALES.md): es la lista vigente, por encima de los pendientes históricos de este documento.
+- Pull de `dce1460` a `c79992f` completado. Los 90 archivos locales previos coincidían con el remoto; respaldo `stash` del 28-dic conservado y verificado íntegro, sin necesidad de reaplicarlo. Al terminar cada tarea: commit y push a `main`, según la preferencia registrada del usuario.
+- Próximo bloque funcional: confirmar Railway y migraciones 082/083; probar fixture personalizado, proyección/generación, cambio de etiqueta, avance de ganador/MP y programación por ronda.
+- Último cambio recibido: decoración estacional de portada. Revisar fase fin-de-año desde el 28-dic, Año Nuevo el 1-ene y apagado el 4-ene-2027; el parámetro `temporada` fuerza una vista previa y no sirve para comprobar el apagado automático.
+- Pruebas del 28-dic: backend 44 aprobadas/1 omitida/0 fallos, guards 49/49, jornadas/logos PASS y sintaxis de `temporada.js` OK. No se inició servidor ni se consultó BD o producción.
+- Cerrados según historial: Banco de Loja corregido (04-dic), seguridad de transmisiones (20-nov), co-organizador y Excel Induloja; TURN descartado. La conexión productiva se recuperó el 04-dic, pero no se comprobó en esta sesión. Las entradas antiguas que dicen pendiente no reabren estos puntos.
 
 ## Último trabajo de eliminatorias
 
@@ -16,7 +25,7 @@ Actualizada el 2026-12-13 (America/Guayaquil).
 
 ## Trabajo anterior: pago de Banco de Loja registrado como cargo (04-dic)
 
-- Tres recibos (000014 cargo multa $32 pagado, 000015 cargo multa $64 pendiente, 000016 cargo «pago» $128 pagado) subieron la deuda: el saldo es cargos − abonos y el estado del cargo no descuenta. **Pendiente del usuario en producción:** editar 000014 a Abono y eliminar (anular) 000015 y 000016; confirmar que la deuda original era $32.
+- Tres recibos registrados como cargo subieron la deuda. **Corregido por el usuario según el cierre del 04-dic:** 000014 es abono de $32 y 000015/000016 están anulados; saldo $0. Pendiente solo entregar la reimpresión correcta del 000014.
 - `Finanza.validarCoherenciaMovimiento` (400 para cargo + «pago» y cargo nuevo «pagado»); `marcarMovimientoPagado` (móvil) crea el abono del rubro en una transacción (`origen_clave = pago_cargo:<id>`); formulario sin tipo por defecto, aviso de saldo, botón «Registrar pago» y «Comprobante de Cargo» en el recibo de un cargo. Sin migración.
 
 ## Trabajo anterior: videos locales de OBS desde el Panel de Director (24-nov, parte 4)
@@ -65,20 +74,20 @@ Actualizada el 2026-12-13 (America/Guayaquil).
 
 - Finanzas → Resumen Ejecutivo: tarjeta «Inscripción y premios por categoría» (`Finanza.obtenerInscripcionPorCategoria`, `GET /api/finanzas/inscripcion-por-categoria`). Totales iguales a la fila «Inscripción» de Utilidad por Rubro; montos sin categoría en fila aparte. Sin migración. «Equipos» cuenta los inscritos (`evento_equipos`); los cargos de inscripción a equipos no inscritos se muestran en un aviso (caso Liga InterEmpresarial: 29 vs 28). Pendiente: revisar en producción el equipo del aviso y su origen.
 
-## Para retomar (05-dic)
+## Referencia histórica para retomar (05-dic; sustituida por Pendientes actuales)
 
 - `main` = `origin/main` en `8085a82` + cierre documental del 04-dic. Desplegado; migración `081` aplicada en producción (verificado). En otro equipo: `git fetch origin`; si `git diff --stat origin/main` sale vacío, `git reset origin/main`.
 - Al terminar cada tarea: **commit y push a `main`** sin preguntar (preferencia del usuario).
 - Producción accesible con `DATABASE_PUBLIC_URL` de `.env.local`, **solo en transacciones READ ONLY**.
 - **Primero:** acompañar al usuario en las correcciones de datos: 3 amarillas técnicas de Bimbo en la planilla 6820 (→ debe $60); pasar a «mora» los $15 de arbitraje de CONSTRUGRID, FORED y MEGA SANTIAGO; revisar amarillas a favor pequeñas; Tesalia CBC $5,35. Después, verificar en solo lectura que los saldos quedaron bien.
 - Luego: decidir con el usuario si el walkover necesita opción por campeonato (Velocity y Barrial no cobraban al presente); revisar cargos «pagado» sin abono de la app móvil; tarjetas técnicas en la planilla impresa; pendientes de transmisiones (24-nov).
-- Lista completa y priorizada: **primera entrada** de `docs/BITACORA_AVANCES.md` (cierre del 04-dic).
+- Lista de aquella fecha: cierre del 04-dic en `docs/BITACORA_AVANCES.md`. Para continuar hoy, consultar [Pendientes actuales](PENDIENTES_ACTUALES.md).
 
 ## Trabajo anterior: transmisión multiplataforma y publicidad (09-nov)
 
 - `partido_transmisiones.enlaces` (migración `079`): varios enlaces por transmisión; el primero se conserva en `url_publica`. Portal con un botón por plataforma.
 - Overlay a 1920×1080 con auspiciantes del campeonato (esquina rotando) y pantalla de entretiempo; Panel de Director con período «Entretiempo» y tarjeta Publicidad.
-- Propuesto y sin aplicar: quitar el reenvío de `overlay:update` por socket sin autenticación y comprobar la propiedad de la transmisión en las rutas del overlay.
+- La propuesta de quitar el reenvío de `overlay:update` sin autenticación y comprobar la propiedad fue implementada el 20-nov; ver la entrada posterior de seguridad de transmisiones.
 
 ## Trabajo anterior: transmisiones con OBS/Prism y paneles reparados (09-nov)
 
