@@ -1,3 +1,4 @@
+const { CAMPOS_EVENTO, validarCampos } = require("../services/camposEditables");
 // controllers/eventoController.js
 const pool = require("../config/database");
 const Grupo = require("../models/Grupo");
@@ -845,6 +846,8 @@ const eventoController = {
   // PUT /eventos/:id
   async actualizarEvento(req, res) {
     try {
+      try { validarCampos(req.body, CAMPOS_EVENTO); }
+      catch (error) { return res.status(400).json({ error: error.message }); }
       await asegurarEsquemaEventos();
 
       const { id } = req.params;

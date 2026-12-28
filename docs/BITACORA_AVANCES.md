@@ -1,3 +1,8 @@
+## 2026-12-28 - T2: listas blancas en SQL dinámico
+
+- Categorías rechazan campos desconocidos antes del esquema/SQL y no permiten trasladar campeonato por el cuerpo. Auditoría extendida a Grupo y Partido: listas blancas y error 400. La copia histórica de categorías también se protege hasta retirarla en T9; los demás modelos interpolan campos constantes o listas filtradas.
+- Pruebas node:test: 3 aprobadas, con rechazo sin consultas y valores parametrizados.
+
 ## 2026-12-28 - T1: canchas, SQL y propiedad
 
 - Lista blanca nombre/ubicacion; claves desconocidas devuelven 400 sin SQL. Alta registra propietario efectivo; edición/borrado filtran por dueño con excepción de administrador. Migración 084: las canchas legacy sin dueño quedan reservadas al administrador.
