@@ -6,29 +6,25 @@ const multer = require("multer");
 const pool = require("./config/database");
 const { uploadsDir, ensureUploadsRoot } = require("./config/uploads");
 const { initSocket } = require("./services/socketService");
+const { requireAuth, requireRoles } = require("./middleware/authMiddleware");
 
 require("dotenv").config();
+require("./config/jwt").getJwtSecret();
 
 const app = express();
+const { trustProxy, securityHeaders } = require("./middleware/security");
+app.set("trust proxy", trustProxy());
+app.use(securityHeaders());
 const httpServer = createServer(app);
 const PORT = process.env.PORT || 5000;
-const corsOrigins = String(process.env.CORS_ORIGINS || "*")
-  .split(",")
-  .map((item) => item.trim())
-  .filter(Boolean);
+const { getCorsPolicy } = require("./config/cors");
+const corsPolicy = getCorsPolicy();
 
 // =====================
 // Middlewares base
 // =====================
 app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || corsOrigins.includes("*") || corsOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error("Origen no permitido por CORS"));
-    },
-  })
+  cors({ origin: corsPolicy.origin })
 );
 app.use(express.json()); // ✅ IMPORTANTE: para /api/sorteo y /api/grupos (JSON)
 app.use(express.urlencoded({ extended: true })); // ✅ por compatibilidad
@@ -40,10 +36,10 @@ ensureUploadsRoot();
 
 app.use(
   "/uploads",
+  require("./middleware/privateUploads"),
   express.static(uploadsDir, {
     setHeaders: (res) => {
       // ✅ Permitir que html2canvas pueda leer imágenes y exportarlas
-      res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
       // (opcional) cache
       // res.setHeader("Cache-Control", "public, max-age=86400");
@@ -139,8 +135,6 @@ app.get("/", (req, res) => {
     version: "1.0.0",
     endpoints: [
       "/salud",
-      "/testDb",
-      "/tablas",
       "/api/eventos",
       "/api/campeonatos",
       "/api/canchas",
@@ -183,7 +177,7 @@ app.get("/salud", (req, res) => {
   });
 });
 
-app.get("/testDb", async (req, res) => {
+app.get("/testDb", requireAuth, requireRoles("administrador"), async (req, res) => {
   try {
     const result = await pool.query("SELECT version()");
     res.json({
@@ -200,7 +194,7 @@ app.get("/testDb", async (req, res) => {
   }
 });
 
-app.get("/tablas", async (req, res) => {
+app.get("/tablas", requireAuth, requireRoles("administrador"), async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT table_name
@@ -232,6 +226,7 @@ app.use((req, res, next) => {
 // =====================
 // Iniciar servidor
 // =====================
+if (require.main === module) {
 initSocket(httpServer);
 
 httpServer.listen(PORT, () => {
@@ -251,7 +246,6 @@ httpServer.listen(PORT, () => {
   console.log(`   http://localhost:${PORT}/api/auspiciantes`);
   console.log(`   http://localhost:${PORT}/api/pases`);
   console.log(`   http://localhost:${PORT}/api/auth/login`);
-  console.log(`   http://localhost:${PORT}/tablas`);
   console.log(`📂 Uploads: http://localhost:${PORT}/uploads`);
   console.log(`📁 Directorio de uploads: ${uploadsDir}`);
 
@@ -263,3 +257,6 @@ httpServer.listen(PORT, () => {
     console.error("No se pudo programar la limpieza de usuarios inactivos:", error?.message || error);
   }
 });
+}
+
+module.exports = { app, httpServer };

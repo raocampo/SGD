@@ -53,6 +53,7 @@ async function validarAccesoGrupoLecturaGrupos(req, res, grupoId) {
 }
 
 function statusForGrupo(error) {
+  if (error?.statusCode) return error.statusCode;
   const msg = String(error?.message || "").toLowerCase();
   if (
     msg.includes("no se puede reiniciar el sorteo") ||

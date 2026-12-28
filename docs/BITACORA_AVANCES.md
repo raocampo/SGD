@@ -1,3 +1,66 @@
+## 2026-12-28 - T12: checklist de producción y revisión T1–T12
+
+- `.env.example` conserva `TRUST_PROXY=0` local y aclara que Railway usa 1 por su proxy. Guía de seguridad con checklist de NODE_ENV/JWT/CORS/TRUST_PROXY, pruebas posteriores al deploy y cambios visibles para el cliente.
+- Verificación final: `npm --prefix backend test`: **66 aprobadas, 1 omitida, 0 fallos**; `npm --prefix backend run smoke:frontend`: **49/49 PASS**; `node backend/scripts/qaPublicacionJornadas.js`: **PASS**. La omitida requiere PostgreSQL local optativo. `git diff --check` correcto.
+- Merge, deploy y configuración de Railway/Vercel quedan a cargo del dueño. La entrega incluye push de la misma rama y PR hacia `main` titulado «Seguridad fase 0 y 1 (T1–T12)».
+
+## 2026-12-28 - T11: login exitoso sin consumir el límite de fallos
+
+- `authLimiter(options)` permite configurar el descuento de respuestas exitosas. Solo `/login` usa `skipSuccessfulRequests: true`; las otras cuatro rutas conservan su conteo completo y una instancia independiente por ruta.
+- Pruebas HTTP: 12 éxitos consecutivos desde la misma IP, luego 10 fallos y bloqueo del 11.º; 12 IPs con cupos independientes mediante `X-Forwarded-For` y `TRUST_PROXY=1`; registro/bootstrap/recuperación/reseteo siguen contando éxitos. Sin cambios en Railway/Vercel ni despliegue.
+
+## 2026-12-28 - T10: pruebas y CI; cierre de T1–T10
+
+- npm test ya ejecuta node --test tests/*.test.js. Se adaptó el comando sugerido tests/ porque falla con MODULE_NOT_FOUND en Node 24.14.1 de Windows. Workflow CI por push/PR: Node 24, npm ci, npm test, guards y regresión de jornadas, con permisos de lectura y sin secretos/BD.
+- Verificación tras npm ci: **63 aprobadas, 1 omitida, 0 fallos**; guards **49/49**; jornadas/logos **PASS**. Arranque real con configuración local existente y /salud **200**, detenido antes de limpieza; sin inspeccionar .env ni ejecutar migraciones/prestart.
+- Diez tareas en rama fix/seguridad-fase0-fase1, con un commit por tarea. Revisión original y documentación de entrega/continuidad actualizadas. Sin fusión con main ni despliegue. CI remoto se consulta en GitHub Actions del commit publicado.
+- Para Railway: confirmar NODE_ENV=production, JWT_SECRET privado de al menos 32 caracteres, CORS_ORIGINS explícitos y TRUST_PROXY según topología; aplicar migración 084. Pendientes de integración PostgreSQL optativa, OBS real y revisión de 16 avisos npm audit (4 moderados, 11 altos, 1 crítico), fuera de las actualizaciones de T1–T10. Las Fases 2–3 y tareas del dueño conservan su alcance.
+
+## 2026-12-28 - T9: retirar once copias antiguas
+
+- Búsqueda con rg sin referencias activas; la única referencia estaba en la prueba provisional de T2 y se ajustó. Retiradas las 11 copias Ant/1502 especificadas.
+- Prueba node:test comprueba ausencia e inspecciona require/import/src del código activo; regresión SQL continúa aprobada. Los archivos siguen recuperables desde el historial Git.
+
+## 2026-12-28 - T8: contacto privado de equipos
+
+- La ficha pública deja de consultar y devolver teléfono/email. El frontend público elimina las filas dependientes; el panel autenticado de equipos conserva esos datos.
+- Prueba node:test aprobada: aunque el mock de BD entregue contacto, la respuesta lo excluye y conserva datos deportivos; sin dependencia en la página pública.
+
+## 2026-12-28 - T7: comprobantes privados
+
+- Exclusión previa al estático (incluye rutas codificadas), descarga autenticada por ID y autorización por administrador, organización propietaria o vínculo de dirigente/equipo. Sin tokens en URL. Botón Ver del administrador descarga con Bearer y abre blob. Subidas normalizadas con extensión MIME; correo remite al panel.
+- node:test: 3 aprobadas (estático, propiedad/roles/equipos, ruta autenticada y extensión). Logos públicos preservados; sintaxis del dashboard correcta. Compatibilidad de nombres legacy documentada.
+
+## 2026-12-28 - T6: límites de autenticación y cabeceras
+
+- Instalados express-rate-limit y helmet. Cinco rutas sensibles limitadas a 10 solicitudes/IP/15 minutos por ruta. Helmet con CSP compatible con CDN, inline actual, videos, overlay entre dominios autorizados y OBS WebSocket local. TRUST_PROXY documentado y validado, sin confianza global.
+- Pruebas HTTP: intento 11 devuelve 429 sin controlador, Retry-After, cabeceras/CSP y proxies. Almacén por proceso y despliegue Vercel separado documentados; prueba OBS real pendiente. npm install informa 16 avisos de dependencias: no se aplicaron actualizaciones masivas ajenas a T1–T10.
+
+## 2026-12-28 - T5: política CORS compartida
+
+- Producción exige lista explícita y descarta el comodín; sin orígenes externos avisa y no emite autorización CORS. Express y Socket.io comparten la política; allowRequest también controla el handshake WebSocket. Uploads dejan de sobrescribirla con *.
+- Pruebas: producción vacía/comodín, lista exacta, dominio impostor, desarrollo, cliente sin Origin y configuración de sockets. Dominios esperados documentados en .env.example y guía de seguridad.
+
+## 2026-12-28 - T4: diagnósticos restringidos
+
+- /testDb y /tablas requieren sesión y rol administrador, y dejan de anunciarse como rutas públicas. El módulo exporta app/httpServer para pruebas sin arrancar procesos ni conectar BD; el arranque normal se conserva.
+- Prueba HTTP con middleware JWT real y BD simulada: anónimo 401, organizador 403 sin consultas, administrador 200.
+
+## 2026-12-28 - T3: secreto JWT centralizado
+
+- Helper único para middleware, sesiones, sockets y scripts QA. El servidor valida al arrancar: en producción falla si falta JWT_SECRET o tiene menos de 32 caracteres; desarrollo conserva el fallback con advertencia única. Ejemplo actualizado sin secreto utilizable.
+- Pruebas de configuración y regresión de asociación: valores ausentes/cortos, entorno productivo, advertencia y consumidores compartidos. Railway requiere NODE_ENV=production y JWT_SECRET privado de al menos 32 caracteres; no se leyó ni modificó .env.
+
+## 2026-12-28 - T2: listas blancas en SQL dinámico
+
+- Categorías rechazan campos desconocidos antes del esquema/SQL y no permiten trasladar campeonato por el cuerpo. Auditoría extendida a Grupo y Partido: listas blancas y error 400. La copia histórica de categorías también se protege hasta retirarla en T9; los demás modelos interpolan campos constantes o listas filtradas.
+- Pruebas node:test: 3 aprobadas, con rechazo sin consultas y valores parametrizados.
+
+## 2026-12-28 - T1: canchas, SQL y propiedad
+
+- Lista blanca nombre/ubicacion; claves desconocidas devuelven 400 sin SQL. Alta registra propietario efectivo; edición/borrado filtran por dueño con excepción de administrador. Migración 084: las canchas legacy sin dueño quedan reservadas al administrador.
+- Pruebas node:test: 3 aprobadas (inyección, propiedad/legacy/admin y alta). Migración pendiente de aplicar al desplegar esta rama.
+
 ## 2026-12-28 - Git pull y continuidad documental
 
 - `git pull --ff-only` completado de `dce1460` a `c79992f`. El primer intento protegió los archivos locales que habría sobrescrito. Los 64 archivos modificados y 26 nuevos coincidían con `origin/main`; se guardaron en el stash `respaldo previo a pull y continuidad 2026-12-28` y, tras el pull, se verificaron los 90 contra `HEAD`, sin diferencias. El respaldo se conserva y no necesita reaplicarse.

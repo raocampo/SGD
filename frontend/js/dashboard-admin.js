@@ -667,7 +667,7 @@
           const fecha = formatearFecha(c.created_at);
           const planLabel = PLAN_LABEL[c.plan_codigo] || c.plan_codigo || "—";
           const archivoUrl = c.archivo_url
-            ? `<a class="btn-comp-ver" href="${c.archivo_url}" target="_blank" rel="noopener"><i class="fas fa-eye"></i> Ver</a>`
+            ? `<button class="btn-comp-ver" data-id="${Number(c.id)}"><i class="fas fa-eye"></i> Ver</button>`
             : "—";
           const acciones = c.estado === "pendiente"
             ? `<button class="btn-comp-activar"  data-id="${c.id}"><i class="fas fa-check"></i> Activar</button>
@@ -687,6 +687,9 @@
             </tr>`;
         }).join("");
 
+        tbody.querySelectorAll(".btn-comp-ver").forEach((btn) => {
+          btn.addEventListener("click", () => verComprobante(Number(btn.dataset.id)));
+        });
         tbody.querySelectorAll(".btn-comp-activar").forEach((btn) => {
           btn.addEventListener("click", () => activarComprobante(Number(btn.dataset.id)));
         });
@@ -697,6 +700,25 @@
     } catch (err) {
       if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="dash-empty-msg">Error cargando comprobantes</td></tr>`;
       console.error("Error comprobantes:", err.message);
+    }
+  }
+
+  async function verComprobante(id) {
+    // Abrir durante el clic evita el bloqueo de pop-ups tras el fetch asíncrono.
+    const preview = window.open("about:blank", "_blank");
+    if (preview) preview.opener = null;
+    try {
+      const response = await fetch(`${window.API_BASE_URL}/comprobantes/${id}/archivo`, {
+        headers: { Authorization: `Bearer ${window.Auth.getToken()}` },
+      });
+      if (!response.ok) throw new Error("No se pudo abrir el comprobante.");
+      const url = URL.createObjectURL(await response.blob());
+      if (preview) preview.location.href = url;
+      else { const link = document.createElement("a"); link.href = url; link.download = `comprobante-${id}`; link.click(); }
+      setTimeout(() => URL.revokeObjectURL(url), 300000);
+    } catch (error) {
+      if (preview) preview.close();
+      alert(error.message);
     }
   }
 

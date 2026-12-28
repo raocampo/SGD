@@ -4,6 +4,10 @@ Ultima actualizacion: 2026-12-28
 
 ## Documentos clave
 
+- [Revisión técnica T1–T10](REVISION_TECNICA_COTEJO_SGD.md)
+  - Alcance original y resultado de implementación en la rama `fix/seguridad-fase0-fase1`; un commit por tarea, pruebas y límites.
+- [Seguridad: despliegue y pruebas](SEGURIDAD_FASE0_FASE1.md)
+  - Migración 084, JWT, CORS, proxies, CSP, comprobantes privados y CI; variables a confirmar en Railway antes de fusionar/desplegar.
 - [Pendientes actuales](PENDIENTES_ACTUALES.md)
   - Lista vigente para continuar: eliminatorias y migraciones 082/083, portada con fechas de cambio, datos financieros, QA de transmisiones y decisiones/insumos. Incluye validación local del 28-dic y continuidad entre equipos.
 - [Último cierre documental](BITACORA_AVANCES.md#2026-12-28---git-pull-y-continuidad-documental)

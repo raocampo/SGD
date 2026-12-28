@@ -1,3 +1,4 @@
+const { getJwtSecret } = require("../config/jwt");
 /* eslint-disable no-console */
 require("dotenv").config();
 
@@ -6,7 +7,7 @@ const { Client } = require("pg");
 
 const DEFAULT_BASE_URL = "http://localhost:5000";
 const baseUrl = String(process.env.SMOKE_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
-const jwtSecret = process.env.JWT_SECRET || "sgd-dev-secret-change-me";
+const jwtSecret = getJwtSecret();
 const roles = ["administrador", "operador", "organizador", "tecnico", "dirigente", "jugador"];
 
 function joinUrl(path) {

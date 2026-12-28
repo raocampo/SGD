@@ -2,9 +2,7 @@ const jwt = require("jsonwebtoken");
 const UsuarioAuth = require("../models/UsuarioAuth");
 const { ejecutarConCuenta } = require("../services/contextoCuenta");
 
-function getJwtSecret() {
-  return process.env.JWT_SECRET || "sgd-dev-secret-change-me";
-}
+const { getJwtSecret } = require("../config/jwt");
 
 function parseBearerToken(req) {
   const auth = String(req.headers.authorization || "");

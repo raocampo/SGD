@@ -8,6 +8,8 @@ Estado revisado el **2026-12-28 (America/Guayaquil)**: repositorio actualizado h
 
 Para continuar: [Pendientes actuales](docs/PENDIENTES_ACTUALES.md), [Memoria del proyecto](docs/MEMORIA_PROYECTO.md) y [Bitácora](docs/BITACORA_AVANCES.md). Prioridad funcional: confirmar las migraciones 082/083 y validar el flujo completo de eliminatorias. Los cierres antiguos se conservan como referencia histórica.
 
+Revisión de seguridad T1–T10 implementada en la rama `fix/seguridad-fase0-fase1`, pendiente de revisión/fusión y despliegue. [Configuración, migración 084 y pruebas](docs/SEGURIDAD_FASE0_FASE1.md). Pruebas de backend: `npm --prefix backend test`.
+
 ## Tabla de Contenidos
 - [1. Vision General](#1-vision-general)
 - [2. Arquitectura](#2-arquitectura)

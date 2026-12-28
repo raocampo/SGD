@@ -1,4 +1,6 @@
 "use strict";
+const { getJwtSecret } = require("../config/jwt");
+
 
 /**
  * socketService.js
@@ -18,7 +20,7 @@ async function usuarioDesdeToken(token) {
     if (!token) return null;
     const jwt = require("jsonwebtoken");
     const UsuarioAuth = require("../models/UsuarioAuth");
-    const payload = jwt.verify(String(token), process.env.JWT_SECRET || "sgd-dev-secret-change-me");
+    const payload = jwt.verify(String(token), getJwtSecret());
     const user = await UsuarioAuth.obtenerPorId(payload?.id);
     if (!user || !user.activo) return null;
     return UsuarioAuth.resolverIdentidadEfectiva(UsuarioAuth.limpiarUsuario(user));
@@ -45,11 +47,13 @@ function actualizarConteoViewers(transmision_id) {
  * @param {import('http').Server} httpServer
  */
 function initSocket(httpServer) {
+  const policy = require("../config/cors").getCorsPolicy();
   io = new Server(httpServer, {
     cors: {
-      origin: "*",
+      origin: policy.origin,
       methods: ["GET", "POST"],
     },
+    allowRequest(req, callback) { callback(null, policy.esPermitido(req.headers.origin)); },
     transports: ["websocket", "polling"],
   });
 

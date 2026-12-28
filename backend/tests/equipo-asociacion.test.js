@@ -132,13 +132,14 @@ test("flujo HTTP autenticado: asociación, alcance operativo e inscripción de j
   };
   const auth = load("middleware/authMiddleware.js", {
     jsonwebtoken: jwt, "../models/UsuarioAuth": model,
+    "../config/jwt": { getJwtSecret: () => "qa-asociacion-local-sin-credenciales" },
     "../services/contextoCuenta": require("../services/contextoCuenta"),
   });
   const controller = load("controllers/authController.js", {
     "../config/database": pool, "../models/UsuarioAuth": model,
     "../services/equipoAsociacionService": service,
   });
-  const router = load("routes/authRoutes.js", { express, "../controllers/authController": controller, "../middleware/authMiddleware": auth });
+  const router = load("routes/authRoutes.js", { express, "../controllers/authController": controller, "../middleware/authMiddleware": auth, "../middleware/security": require("../middleware/security") });
   const scopePool = { query: async (sql, params) => {
     if (sql.includes("SELECT DISTINCT campeonato_id")) {
       return { rows: rows.filter(r => params[0].includes(r.equipo_id)).map(r => ({ campeonato_id: r.campeonato_id })) };

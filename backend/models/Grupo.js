@@ -1,3 +1,4 @@
+const { validarCampos } = require("../services/camposEditables");
 // models/Grupo.js
 const pool = require("../config/database");
 
@@ -358,6 +359,7 @@ class Grupo {
   // UPDATE - Actualizar grupo
   // ===========================
   static async actualizar(id, datos) {
+    validarCampos(datos, new Set(["nombre_grupo","letra_grupo"]));
     const campos = [];
     const valores = [];
     let i = 1;

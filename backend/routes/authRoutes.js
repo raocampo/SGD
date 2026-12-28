@@ -3,15 +3,16 @@ const authController = require("../controllers/authController");
 const { requireAuth, requireRoles } = require("../middleware/authMiddleware");
 
 const router = express.Router();
+const { authLimiter } = require("../middleware/security");
 
 router.get("/bootstrap/status", authController.bootstrapStatus);
-router.post("/bootstrap/register", authController.bootstrapRegister);
-router.post("/register-public", authController.registerPublic);
-router.post("/login", authController.login);
+router.post("/bootstrap/register", authLimiter(), authController.bootstrapRegister);
+router.post("/register-public", authLimiter(), authController.registerPublic);
+router.post("/login", authLimiter({ skipSuccessfulRequests: true }), authController.login);
 router.post("/refresh", authController.refresh);
 router.post("/logout", authController.logout);
-router.post("/password/forgot", authController.solicitarRecuperacionPassword);
-router.post("/password/reset", authController.resetearPassword);
+router.post("/password/forgot", authLimiter(), authController.solicitarRecuperacionPassword);
+router.post("/password/reset", authLimiter(), authController.resetearPassword);
 router.post("/password/change", requireAuth, authController.cambiarPasswordActual);
 router.get("/organizadores/by-slug/:slug/landing", authController.landingOrganizadorPorSlug);
 router.get("/organizadores/:id/landing", authController.landingOrganizadorPublica);

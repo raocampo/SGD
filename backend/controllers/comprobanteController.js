@@ -1,5 +1,4 @@
 const pool = require("../config/database");
-const { toUploadsRelativePath } = require("../config/uploads");
 const { obtenerPlan } = require("../services/planLimits");
 const { enviarEmailComprobanteRecibido } = require("../services/emailService");
 const { ACCIONES, registrar: registrarAuditoria, extraerIp } = require("../services/auditoria");
@@ -49,7 +48,7 @@ async function subirComprobante(req, res) {
     }
 
     // Guardar comprobante
-    const relativePath = toUploadsRelativePath(req.file.path);
+    const relativePath = `comprobantes/${req.file.filename}`;
     const archivoUrl = `/uploads/${relativePath}`;
 
     const r = await pool.query(
@@ -65,7 +64,7 @@ async function subirComprobante(req, res) {
         nombre: usuario.nombre,
         email: usuario.email,
         plan,
-        archivoUrl: (process.env.FRONTEND_URL || "").replace(/\/$/, "") + archivoUrl,
+        archivoUrl: (process.env.FRONTEND_URL || "").replace(/\/$/, "") + "/admin.html",
       })
     ).catch(() => {});
 

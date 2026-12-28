@@ -1,3 +1,4 @@
+const { validarCampos } = require("../services/camposEditables");
 // backend/models/Partido.js
 const pool = require("../config/database");
 const Finanza = require("./Finanza");
@@ -2768,6 +2769,7 @@ class Partido {
   }
 
   static async actualizar(id, datos) {
+    validarCampos(datos, new Set(["fecha_partido","hora_partido","cancha","jornada","grupo_id","numero_campeonato","equipo_local_id","equipo_visitante_id","estado","resultado_local","resultado_visitante","resultado_local_shootouts","resultado_visitante_shootouts","shootouts"]));
     if (Object.prototype.hasOwnProperty.call(datos, "estado")) {
       const estadoNormalizado = normalizarEstadoResultadoPartido(datos.estado);
       datos.estado = estadoNormalizado || datos.estado;
