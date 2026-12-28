@@ -1,3 +1,10 @@
+## 2026-12-28 - T10: pruebas y CI; cierre de T1–T10
+
+- npm test ya ejecuta node --test tests/*.test.js. Se adaptó el comando sugerido tests/ porque falla con MODULE_NOT_FOUND en Node 24.14.1 de Windows. Workflow CI por push/PR: Node 24, npm ci, npm test, guards y regresión de jornadas, con permisos de lectura y sin secretos/BD.
+- Verificación tras npm ci: **63 aprobadas, 1 omitida, 0 fallos**; guards **49/49**; jornadas/logos **PASS**. Arranque real con configuración local existente y /salud **200**, detenido antes de limpieza; sin inspeccionar .env ni ejecutar migraciones/prestart.
+- Diez tareas en rama fix/seguridad-fase0-fase1, con un commit por tarea. Revisión original y documentación de entrega/continuidad actualizadas. Sin fusión con main ni despliegue. CI remoto se consulta en GitHub Actions del commit publicado.
+- Para Railway: confirmar NODE_ENV=production, JWT_SECRET privado de al menos 32 caracteres, CORS_ORIGINS explícitos y TRUST_PROXY según topología; aplicar migración 084. Pendientes de integración PostgreSQL optativa, OBS real y revisión de 16 avisos npm audit (4 moderados, 11 altos, 1 crítico), fuera de las actualizaciones de T1–T10. Las Fases 2–3 y tareas del dueño conservan su alcance.
+
 ## 2026-12-28 - T9: retirar once copias antiguas
 
 - Búsqueda con rg sin referencias activas; la única referencia estaba en la prueba provisional de T2 y se ajustó. Retiradas las 11 copias Ant/1502 especificadas.

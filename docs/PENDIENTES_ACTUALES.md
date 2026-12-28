@@ -4,6 +4,7 @@ Actualizado: 2026-12-28 (America/Guayaquil). Esta lista prevalece sobre los pend
 
 ## Punto de partida
 
+- Trabajo posterior del 28-dic: T1–T10 implementadas en `fix/seguridad-fase0-fase1`, con diez commits por tarea al cerrar; **pendiente revisión/fusión y despliegue**. Ver [guía de seguridad](SEGURIDAD_FASE0_FASE1.md): migración 084 y variables de Railway. Pruebas ampliadas: 63 aprobadas, 1 omitida, 0 fallos; arranque local verificado. `npm audit` deja 16 avisos (1 crítico) para un bloque de actualización separado. Las referencias siguientes a `main` son el punto de partida anterior a esta rama.
 - `main` actualizado con `git pull --ff-only`: `dce1460` → `c79992f`. Los 90 archivos locales previos coincidían con el remoto; se verificaron también contra el respaldo `stash` del 28-dic, conservado como copia local. No hace falta reaplicarlo.
 - Última funcionalidad recibida: decoración temporal de la portada, gorro y saludo diario (`c79992f`). Código previo de eliminatorias: `6b114ba`.
 - Producción documentada: backend Railway y frontend Vercel. No se consultaron servicios ni bases de datos en esta sesión. La migración 081 fue confirmada en producción el 04-dic; faltan confirmaciones de 082 y 083.

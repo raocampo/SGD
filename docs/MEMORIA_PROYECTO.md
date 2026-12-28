@@ -4,6 +4,7 @@ Actualizada el 2026-12-28 (America/Guayaquil).
 
 ## Para retomar ahora
 
+- Último bloque: revisión técnica T1–T10 implementada en `fix/seguridad-fase0-fase1`, con commit por tarea. Ver [resultado y despliegue](SEGURIDAD_FASE0_FASE1.md). No fusionado ni desplegado; pendiente migración 084 y confirmar JWT/CORS/proxies de Railway. `npm ci` correcto; suite ampliada 63 PASS/1 omitida/0 fallos, guards 49/49, jornadas PASS y arranque local `/salud` 200. No se inspeccionaron `.env` ni se ejecutaron migraciones. La integración PostgreSQL y OBS real quedan pendientes; audit informa 16 avisos para otro bloque.
 - Leer [Pendientes actuales](PENDIENTES_ACTUALES.md): es la lista vigente, por encima de los pendientes históricos de este documento.
 - Pull de `dce1460` a `c79992f` completado. Los 90 archivos locales previos coincidían con el remoto; respaldo `stash` del 28-dic conservado y verificado íntegro, sin necesidad de reaplicarlo. Al terminar cada tarea: commit y push a `main`, según la preferencia registrada del usuario.
 - Próximo bloque funcional: confirmar Railway y migraciones 082/083; probar fixture personalizado, proyección/generación, cambio de etiqueta, avance de ganador/MP y programación por ronda.
