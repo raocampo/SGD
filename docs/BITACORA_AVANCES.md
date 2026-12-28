@@ -1,3 +1,8 @@
+## 2026-12-28 - T5: política CORS compartida
+
+- Producción exige lista explícita y descarta el comodín; sin orígenes externos avisa y no emite autorización CORS. Express y Socket.io comparten la política; allowRequest también controla el handshake WebSocket. Uploads dejan de sobrescribirla con *.
+- Pruebas: producción vacía/comodín, lista exacta, dominio impostor, desarrollo, cliente sin Origin y configuración de sockets. Dominios esperados documentados en .env.example y guía de seguridad.
+
 ## 2026-12-28 - T4: diagnósticos restringidos
 
 - /testDb y /tablas requieren sesión y rol administrador, y dejan de anunciarse como rutas públicas. El módulo exporta app/httpServer para pruebas sin arrancar procesos ni conectar BD; el arranque normal se conserva.

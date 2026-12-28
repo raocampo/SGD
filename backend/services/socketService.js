@@ -47,11 +47,13 @@ function actualizarConteoViewers(transmision_id) {
  * @param {import('http').Server} httpServer
  */
 function initSocket(httpServer) {
+  const policy = require("../config/cors").getCorsPolicy();
   io = new Server(httpServer, {
     cors: {
-      origin: "*",
+      origin: policy.origin,
       methods: ["GET", "POST"],
     },
+    allowRequest(req, callback) { callback(null, policy.esPermitido(req.headers.origin)); },
     transports: ["websocket", "polling"],
   });
 

@@ -14,3 +14,7 @@ Aplicar `084_canchas_propietario.sql` mediante el mecanismo de migraciones del p
 ## Verificación
 
 Cada tarea incorpora pruebas en `backend/tests/` con `node:test`, sin necesitar credenciales ni escribir datos reales. La prueba PostgreSQL optativa sigue requiriendo activación y una base local aislada.
+
+## Orígenes (T5)
+
+Configurar CORS_ORIGINS con el dominio real del frontend Vercel, https://cotejosgd.com, https://app.cotejosgd.com y el dominio vigente de LT&C. Usar orígenes exactos, separados por comas, sin rutas ni barra final. No autorizar todos los subdominios Vercel. Sin lista en producción, o con solo *, no se permiten orígenes externos; se avisa en el log. API, archivos públicos y Socket.io comparten la política; el handshake WebSocket también la verifica. Peticiones sin Origin (clientes nativos/OBS) siguen permitidas, con sus controles de autenticación habituales.

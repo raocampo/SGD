@@ -14,23 +14,14 @@ require("./config/jwt").getJwtSecret();
 const app = express();
 const httpServer = createServer(app);
 const PORT = process.env.PORT || 5000;
-const corsOrigins = String(process.env.CORS_ORIGINS || "*")
-  .split(",")
-  .map((item) => item.trim())
-  .filter(Boolean);
+const { getCorsPolicy } = require("./config/cors");
+const corsPolicy = getCorsPolicy();
 
 // =====================
 // Middlewares base
 // =====================
 app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || corsOrigins.includes("*") || corsOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error("Origen no permitido por CORS"));
-    },
-  })
+  cors({ origin: corsPolicy.origin })
 );
 app.use(express.json()); // ✅ IMPORTANTE: para /api/sorteo y /api/grupos (JSON)
 app.use(express.urlencoded({ extended: true })); // ✅ por compatibilidad
@@ -45,7 +36,6 @@ app.use(
   express.static(uploadsDir, {
     setHeaders: (res) => {
       // ✅ Permitir que html2canvas pueda leer imágenes y exportarlas
-      res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
       // (opcional) cache
       // res.setHeader("Cache-Control", "public, max-age=86400");
