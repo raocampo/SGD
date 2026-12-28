@@ -1,3 +1,9 @@
+## 2026-12-28 - T12: checklist de producción y revisión T1–T12
+
+- `.env.example` conserva `TRUST_PROXY=0` local y aclara que Railway usa 1 por su proxy. Guía de seguridad con checklist de NODE_ENV/JWT/CORS/TRUST_PROXY, pruebas posteriores al deploy y cambios visibles para el cliente.
+- Verificación final: `npm --prefix backend test`: **66 aprobadas, 1 omitida, 0 fallos**; `npm --prefix backend run smoke:frontend`: **49/49 PASS**; `node backend/scripts/qaPublicacionJornadas.js`: **PASS**. La omitida requiere PostgreSQL local optativo. `git diff --check` correcto.
+- Merge, deploy y configuración de Railway/Vercel quedan a cargo del dueño. La entrega incluye push de la misma rama y PR hacia `main` titulado «Seguridad fase 0 y 1 (T1–T12)».
+
 ## 2026-12-28 - T11: login exitoso sin consumir el límite de fallos
 
 - `authLimiter(options)` permite configurar el descuento de respuestas exitosas. Solo `/login` usa `skipSuccessfulRequests: true`; las otras cuatro rutas conservan su conteo completo y una instancia independiente por ruta.
