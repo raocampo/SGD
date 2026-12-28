@@ -1,3 +1,8 @@
+## 2026-12-28 - T11: login exitoso sin consumir el límite de fallos
+
+- `authLimiter(options)` permite configurar el descuento de respuestas exitosas. Solo `/login` usa `skipSuccessfulRequests: true`; las otras cuatro rutas conservan su conteo completo y una instancia independiente por ruta.
+- Pruebas HTTP: 12 éxitos consecutivos desde la misma IP, luego 10 fallos y bloqueo del 11.º; 12 IPs con cupos independientes mediante `X-Forwarded-For` y `TRUST_PROXY=1`; registro/bootstrap/recuperación/reseteo siguen contando éxitos. Sin cambios en Railway/Vercel ni despliegue.
+
 ## 2026-12-28 - T10: pruebas y CI; cierre de T1–T10
 
 - npm test ya ejecuta node --test tests/*.test.js. Se adaptó el comando sugerido tests/ porque falla con MODULE_NOT_FOUND en Node 24.14.1 de Windows. Workflow CI por push/PR: Node 24, npm ci, npm test, guards y regresión de jornadas, con permisos de lectura y sin secretos/BD.

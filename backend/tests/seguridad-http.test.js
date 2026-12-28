@@ -37,3 +37,52 @@ test('T6 cabeceras conservan CDN, overlay, medios y OBS local; proxies explícit
   assert.equal(trustProxy({}), false); assert.equal(trustProxy({ TRUST_PROXY: '1' }), 1);
   assert.throws(() => trustProxy({ TRUST_PROXY: 'true' }));
 });
+
+async function servidorAuth(t, proxy = '0') {
+  const handler = (req, res) => res.status(req.body?.valido ? 200 : 401).json({ ok: req.body?.valido === true });
+  const controller = new Proxy({}, { get: () => handler });
+  const router = load('routes/authRoutes.js', {
+    '../controllers/authController': controller,
+    '../middleware/authMiddleware': { requireAuth: handler, requireRoles: () => handler },
+  });
+  const app = express();
+  app.set('trust proxy', trustProxy({ TRUST_PROXY: proxy }));
+  app.use(express.json());
+  app.use('/auth', router);
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  return (route, valido, ip) => fetch(`http://127.0.0.1:${server.address().port}/auth${route}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(ip ? { 'X-Forwarded-For': ip } : {}) },
+    body: JSON.stringify({ valido }),
+  });
+}
+
+test('T11 doce logins exitosos desde la misma IP no consumen el límite de fallos', async (t) => {
+  const request = await servidorAuth(t);
+  for (let i = 0; i < 12; i++) assert.equal((await request('/login', true)).status, 200);
+  for (let i = 0; i < 10; i++) assert.equal((await request('/login', false)).status, 401);
+  const blocked = await request('/login', false);
+  assert.equal(blocked.status, 429);
+  assert.ok(blocked.headers.get('retry-after'));
+});
+
+test('T11 con TRUST_PROXY=1 doce IPs distintas conservan límites independientes', async (t) => {
+  const request = await servidorAuth(t, '1');
+  // Cada IP llega hasta diez fallos; el cupo de una no consume el de las demás.
+  for (let ip = 1; ip <= 12; ip++) {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      assert.equal((await request('/login', false, `198.51.100.${ip}`)).status, 401);
+    }
+    assert.equal((await request('/login', false, `198.51.100.${ip}`)).status, 429);
+  }
+});
+
+test('T11 registro y recuperación siguen contando éxitos con un limitador propio por ruta', async (t) => {
+  const request = await servidorAuth(t);
+  for (const route of ['/register-public', '/bootstrap/register', '/password/forgot', '/password/reset']) {
+    for (let i = 0; i < 10; i++) assert.equal((await request(route, true)).status, 200, route);
+    assert.equal((await request(route, true)).status, 429, route);
+  }
+});

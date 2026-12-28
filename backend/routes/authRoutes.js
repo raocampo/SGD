@@ -8,7 +8,7 @@ const { authLimiter } = require("../middleware/security");
 router.get("/bootstrap/status", authController.bootstrapStatus);
 router.post("/bootstrap/register", authLimiter(), authController.bootstrapRegister);
 router.post("/register-public", authLimiter(), authController.registerPublic);
-router.post("/login", authLimiter(), authController.login);
+router.post("/login", authLimiter({ skipSuccessfulRequests: true }), authController.login);
 router.post("/refresh", authController.refresh);
 router.post("/logout", authController.logout);
 router.post("/password/forgot", authLimiter(), authController.solicitarRecuperacionPassword);
