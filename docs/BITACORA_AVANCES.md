@@ -1,3 +1,8 @@
+## 2026-12-28 - T1: canchas, SQL y propiedad
+
+- Lista blanca nombre/ubicacion; claves desconocidas devuelven 400 sin SQL. Alta registra propietario efectivo; edición/borrado filtran por dueño con excepción de administrador. Migración 084: las canchas legacy sin dueño quedan reservadas al administrador.
+- Pruebas node:test: 3 aprobadas (inyección, propiedad/legacy/admin y alta). Migración pendiente de aplicar al desplegar esta rama.
+
 ## 2026-12-28 - Git pull y continuidad documental
 
 - `git pull --ff-only` completado de `dce1460` a `c79992f`. El primer intento protegió los archivos locales que habría sobrescrito. Los 64 archivos modificados y 26 nuevos coincidían con `origin/main`; se guardaron en el stash `respaldo previo a pull y continuidad 2026-12-28` y, tras el pull, se verificaron los 90 contra `HEAD`, sin diferencias. El respaldo se conserva y no necesita reaplicarse.
