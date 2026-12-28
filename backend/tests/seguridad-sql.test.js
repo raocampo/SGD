@@ -4,7 +4,7 @@ const load = require('./helpers/loadModule');
 
 const sinSql = { query() { assert.fail('Campo inválido no debe llegar a SQL'); } };
 test('T2 categorías rechazan SQL y traslado de campeonato antes de cualquier consulta', async () => {
-  for (const file of ['controllers/eventoController.js', 'controllers/eventoController1502.js']) {
+  for (const file of ['controllers/eventoController.js']) {
     const controller = load(file, {
       '../config/database': sinSql, '../models/Grupo': {}, '../services/roleScope': {},
       '../services/organizadorScope': {}, '../services/planLimits': {}, '../services/competitionStatusService': {},

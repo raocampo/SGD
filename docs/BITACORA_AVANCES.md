@@ -1,3 +1,8 @@
+## 2026-12-28 - T9: retirar once copias antiguas
+
+- Búsqueda con rg sin referencias activas; la única referencia estaba en la prueba provisional de T2 y se ajustó. Retiradas las 11 copias Ant/1502 especificadas.
+- Prueba node:test comprueba ausencia e inspecciona require/import/src del código activo; regresión SQL continúa aprobada. Los archivos siguen recuperables desde el historial Git.
+
 ## 2026-12-28 - T8: contacto privado de equipos
 
 - La ficha pública deja de consultar y devolver teléfono/email. El frontend público elimina las filas dependientes; el panel autenticado de equipos conserva esos datos.
