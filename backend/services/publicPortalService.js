@@ -787,7 +787,7 @@ async function obtenerEquipoPublico(equipoId, eventoId = null) {
   const eqR = await pool.query(
     `SELECT eq.id, eq.nombre, eq.logo_url, eq.color_primario, eq.color_secundario,
             eq.color_terciario, eq.director_tecnico, eq.asistente_tecnico, eq.medico,
-            eq.telefono, eq.email, eq.numero_campeonato, eq.cabeza_serie AS es_cabeza_serie,
+            eq.numero_campeonato, eq.cabeza_serie AS es_cabeza_serie,
             c.id AS campeonato_id, c.nombre AS campeonato_nombre, c.estado AS campeonato_estado,
             c.tipo_futbol, c.tipo_deporte, c.logo_url AS campeonato_logo
      FROM equipos eq
@@ -894,8 +894,6 @@ async function obtenerEquipoPublico(equipoId, eventoId = null) {
     director_tecnico: eq.director_tecnico || null,
     asistente_tecnico: eq.asistente_tecnico || null,
     medico: eq.medico || null,
-    telefono: eq.telefono || null,
-    email: eq.email || null,
     numero_campeonato: normalizarEntero(eq.numero_campeonato),
     es_cabeza_serie: eq.es_cabeza_serie === true,
     campeonato: {

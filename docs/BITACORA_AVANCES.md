@@ -1,3 +1,8 @@
+## 2026-12-28 - T8: contacto privado de equipos
+
+- La ficha pública deja de consultar y devolver teléfono/email. El frontend público elimina las filas dependientes; el panel autenticado de equipos conserva esos datos.
+- Prueba node:test aprobada: aunque el mock de BD entregue contacto, la respuesta lo excluye y conserva datos deportivos; sin dependencia en la página pública.
+
 ## 2026-12-28 - T7: comprobantes privados
 
 - Exclusión previa al estático (incluye rutas codificadas), descarga autenticada por ID y autorización por administrador, organización propietaria o vínculo de dirigente/equipo. Sin tokens en URL. Botón Ver del administrador descarga con Bearer y abre blob. Subidas normalizadas con extensión MIME; correo remite al panel.
