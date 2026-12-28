@@ -1,3 +1,8 @@
+## 2026-12-28 - T6: límites de autenticación y cabeceras
+
+- Instalados express-rate-limit y helmet. Cinco rutas sensibles limitadas a 10 solicitudes/IP/15 minutos por ruta. Helmet con CSP compatible con CDN, inline actual, videos, overlay entre dominios autorizados y OBS WebSocket local. TRUST_PROXY documentado y validado, sin confianza global.
+- Pruebas HTTP: intento 11 devuelve 429 sin controlador, Retry-After, cabeceras/CSP y proxies. Almacén por proceso y despliegue Vercel separado documentados; prueba OBS real pendiente. npm install informa 16 avisos de dependencias: no se aplicaron actualizaciones masivas ajenas a T1–T10.
+
 ## 2026-12-28 - T5: política CORS compartida
 
 - Producción exige lista explícita y descarta el comodín; sin orígenes externos avisa y no emite autorización CORS. Express y Socket.io comparten la política; allowRequest también controla el handshake WebSocket. Uploads dejan de sobrescribirla con *.

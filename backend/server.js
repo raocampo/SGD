@@ -12,6 +12,9 @@ require("dotenv").config();
 require("./config/jwt").getJwtSecret();
 
 const app = express();
+const { trustProxy, securityHeaders } = require("./middleware/security");
+app.set("trust proxy", trustProxy());
+app.use(securityHeaders());
 const httpServer = createServer(app);
 const PORT = process.env.PORT || 5000;
 const { getCorsPolicy } = require("./config/cors");
