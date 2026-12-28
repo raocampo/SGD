@@ -1,3 +1,8 @@
+## 2026-12-28 - T7: comprobantes privados
+
+- Exclusión previa al estático (incluye rutas codificadas), descarga autenticada por ID y autorización por administrador, organización propietaria o vínculo de dirigente/equipo. Sin tokens en URL. Botón Ver del administrador descarga con Bearer y abre blob. Subidas normalizadas con extensión MIME; correo remite al panel.
+- node:test: 3 aprobadas (estático, propiedad/roles/equipos, ruta autenticada y extensión). Logos públicos preservados; sintaxis del dashboard correcta. Compatibilidad de nombres legacy documentada.
+
 ## 2026-12-28 - T6: límites de autenticación y cabeceras
 
 - Instalados express-rate-limit y helmet. Cinco rutas sensibles limitadas a 10 solicitudes/IP/15 minutos por ruta. Helmet con CSP compatible con CDN, inline actual, videos, overlay entre dominios autorizados y OBS WebSocket local. TRUST_PROXY documentado y validado, sin confianza global.

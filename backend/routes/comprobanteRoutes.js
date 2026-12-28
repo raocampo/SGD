@@ -9,6 +9,7 @@ const {
 } = require("../controllers/comprobanteController");
 
 const router = express.Router();
+router.get("/:id/archivo", requireAuth, require("../controllers/comprobanteArchivoController").descargarArchivo);
 
 // Usuario sube su comprobante (debe estar autenticado aunque plan_estado = pendiente_pago)
 // NOTA: requireAuth bloquea sin token, pero el usuario con pendiente_pago SÍ tiene token

@@ -1,5 +1,5 @@
 const multer = require("multer");
-const path = require("path");
+const { randomBytes } = require("node:crypto");
 const { getUploadsSubdir } = require("./uploads");
 
 const storage = multer.diskStorage({
@@ -7,8 +7,8 @@ const storage = multer.diskStorage({
     cb(null, getUploadsSubdir("comprobantes"));
   },
   filename: (req, file, cb) => {
-    const unique = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    const ext = path.extname(file.originalname).toLowerCase();
+    const unique = randomBytes(18).toString("hex");
+    const ext = { "image/jpeg": ".jpg", "image/jpg": ".jpg", "image/png": ".png", "image/webp": ".webp", "application/pdf": ".pdf" }[file.mimetype];
     cb(null, unique + ext);
   },
 });

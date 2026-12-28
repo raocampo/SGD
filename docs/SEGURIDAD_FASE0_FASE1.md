@@ -28,3 +28,9 @@ TRUST_PROXY=0 es el valor local. En Railway configurar el número real de proxie
 Helmet protege respuestas del backend, incluido el frontend cuando lo sirve Express. CSP permite scripts/estilos inline y manejadores actuales, los CDN existentes, fuentes, imágenes/medios, WebSocket local de OBS y frames de plataformas; no habilita eval ni objetos. frame-ancestors permite el propio dominio y los orígenes de CORS_ORIGINS para que el Panel de Director incruste el overlay. Actualizar ambas configuraciones antes de cambiar de dominio. La política es compatible con el código existente, pero los scripts inline siguen siendo una limitación frente a XSS. La copia estática de Vercel no recibe cabeceras de Helmet: su política del frontend es una configuración de despliegue separada. Prueba con OBS real pendiente.
 
 Referencias de configuración: [Helmet](https://helmetjs.github.io/), [express-rate-limit](https://express-rate-limit.mintlify.app/reference/configuration) y [proxies de Express](https://expressjs.com/en/guide/behind-proxies.html).
+
+## Comprobantes privados (T7)
+
+/uploads/comprobantes queda bloqueado incluso con rutas codificadas. El acceso pasa por GET /api/comprobantes/:id/archivo con Bearer: administrador, organizador propietario (incluida identidad del titular/co-organizador), o dirigente vinculado al equipo propietario. Los comprobantes actuales son de cuentas/planes y no llevan equipo_id: una relación de equipo solo se concede cuando existe en usuario_equipos, nunca por nombre o por conocer la URL. Usuario ajeno recibe 403. No se exponen tokens en URLs.
+
+El botón Ver obtiene el archivo autenticado y abre una URL blob; Cache-Control privado/no-store. Las subidas guardan rutas relativas basadas en filename y extensión según MIME. Los nombres legacy válidos siguen resolviéndose dentro del directorio comprobantes. El correo dirige al administrador al panel autenticado. Logos y demás medios públicos conservan su acceso.

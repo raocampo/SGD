@@ -36,6 +36,7 @@ ensureUploadsRoot();
 
 app.use(
   "/uploads",
+  require("./middleware/privateUploads"),
   express.static(uploadsDir, {
     setHeaders: (res) => {
       // ✅ Permitir que html2canvas pueda leer imágenes y exportarlas
