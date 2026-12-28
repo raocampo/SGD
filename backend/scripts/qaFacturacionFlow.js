@@ -1,3 +1,4 @@
+const { getJwtSecret } = require("../config/jwt");
 /* eslint-disable no-console */
 require("dotenv").config();
 
@@ -5,7 +6,7 @@ const jwt = require("jsonwebtoken");
 const { Client } = require("pg");
 
 const baseUrl = String(process.env.QA_FACT_BASE_URL || "http://localhost:5000").replace(/\/+$/, "");
-const jwtSecret = process.env.JWT_SECRET || "sgd-dev-secret-change-me";
+const jwtSecret = getJwtSecret();
 const keepDocument = String(process.env.QA_FACT_KEEP_DOCUMENT || "").trim() === "1";
 
 function compact(value, max = 240) {

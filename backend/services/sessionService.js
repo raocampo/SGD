@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 const UsuarioAuth = require("../models/UsuarioAuth");
-const { getJwtSecret } = require("../middleware/authMiddleware");
+const { getJwtSecret } = require("../config/jwt");
 
 const ACCESS_TOKEN_TTL = process.env.JWT_EXPIRES_IN || "12h";
 const REFRESH_TOKEN_TTL_DAYS = Number.parseInt(process.env.JWT_REFRESH_TTL_DAYS || "30", 10) || 30;

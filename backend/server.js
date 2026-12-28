@@ -8,6 +8,7 @@ const { uploadsDir, ensureUploadsRoot } = require("./config/uploads");
 const { initSocket } = require("./services/socketService");
 
 require("dotenv").config();
+require("./config/jwt").getJwtSecret();
 
 const app = express();
 const httpServer = createServer(app);

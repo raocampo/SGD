@@ -1,3 +1,8 @@
+## 2026-12-28 - T3: secreto JWT centralizado
+
+- Helper único para middleware, sesiones, sockets y scripts QA. El servidor valida al arrancar: en producción falla si falta JWT_SECRET o tiene menos de 32 caracteres; desarrollo conserva el fallback con advertencia única. Ejemplo actualizado sin secreto utilizable.
+- Pruebas de configuración y regresión de asociación: valores ausentes/cortos, entorno productivo, advertencia y consumidores compartidos. Railway requiere NODE_ENV=production y JWT_SECRET privado de al menos 32 caracteres; no se leyó ni modificó .env.
+
 ## 2026-12-28 - T2: listas blancas en SQL dinámico
 
 - Categorías rechazan campos desconocidos antes del esquema/SQL y no permiten trasladar campeonato por el cuerpo. Auditoría extendida a Grupo y Partido: listas blancas y error 400. La copia histórica de categorías también se protege hasta retirarla en T9; los demás modelos interpolan campos constantes o listas filtradas.

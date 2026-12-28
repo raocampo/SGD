@@ -132,6 +132,7 @@ test("flujo HTTP autenticado: asociación, alcance operativo e inscripción de j
   };
   const auth = load("middleware/authMiddleware.js", {
     jsonwebtoken: jwt, "../models/UsuarioAuth": model,
+    "../config/jwt": { getJwtSecret: () => "qa-asociacion-local-sin-credenciales" },
     "../services/contextoCuenta": require("../services/contextoCuenta"),
   });
   const controller = load("controllers/authController.js", {
