@@ -1,3 +1,8 @@
+## 2026-12-28 - T4: diagnósticos restringidos
+
+- /testDb y /tablas requieren sesión y rol administrador, y dejan de anunciarse como rutas públicas. El módulo exporta app/httpServer para pruebas sin arrancar procesos ni conectar BD; el arranque normal se conserva.
+- Prueba HTTP con middleware JWT real y BD simulada: anónimo 401, organizador 403 sin consultas, administrador 200.
+
 ## 2026-12-28 - T3: secreto JWT centralizado
 
 - Helper único para middleware, sesiones, sockets y scripts QA. El servidor valida al arrancar: en producción falla si falta JWT_SECRET o tiene menos de 32 caracteres; desarrollo conserva el fallback con advertencia única. Ejemplo actualizado sin secreto utilizable.

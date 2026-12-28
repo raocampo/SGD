@@ -6,6 +6,7 @@ const multer = require("multer");
 const pool = require("./config/database");
 const { uploadsDir, ensureUploadsRoot } = require("./config/uploads");
 const { initSocket } = require("./services/socketService");
+const { requireAuth, requireRoles } = require("./middleware/authMiddleware");
 
 require("dotenv").config();
 require("./config/jwt").getJwtSecret();
@@ -140,8 +141,6 @@ app.get("/", (req, res) => {
     version: "1.0.0",
     endpoints: [
       "/salud",
-      "/testDb",
-      "/tablas",
       "/api/eventos",
       "/api/campeonatos",
       "/api/canchas",
@@ -184,7 +183,7 @@ app.get("/salud", (req, res) => {
   });
 });
 
-app.get("/testDb", async (req, res) => {
+app.get("/testDb", requireAuth, requireRoles("administrador"), async (req, res) => {
   try {
     const result = await pool.query("SELECT version()");
     res.json({
@@ -201,7 +200,7 @@ app.get("/testDb", async (req, res) => {
   }
 });
 
-app.get("/tablas", async (req, res) => {
+app.get("/tablas", requireAuth, requireRoles("administrador"), async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT table_name
@@ -233,6 +232,7 @@ app.use((req, res, next) => {
 // =====================
 // Iniciar servidor
 // =====================
+if (require.main === module) {
 initSocket(httpServer);
 
 httpServer.listen(PORT, () => {
@@ -252,7 +252,6 @@ httpServer.listen(PORT, () => {
   console.log(`   http://localhost:${PORT}/api/auspiciantes`);
   console.log(`   http://localhost:${PORT}/api/pases`);
   console.log(`   http://localhost:${PORT}/api/auth/login`);
-  console.log(`   http://localhost:${PORT}/tablas`);
   console.log(`📂 Uploads: http://localhost:${PORT}/uploads`);
   console.log(`📁 Directorio de uploads: ${uploadsDir}`);
 
@@ -264,3 +263,6 @@ httpServer.listen(PORT, () => {
     console.error("No se pudo programar la limpieza de usuarios inactivos:", error?.message || error);
   }
 });
+}
+
+module.exports = { app, httpServer };
