@@ -1,3 +1,12 @@
+## 2026-12-29 - Cierre del PR #1 y continuidad de seguridad T1–T12
+
+- [PR #1: Seguridad fase 0 y 1 (T1–T12)](https://github.com/raocampo/SGD/pull/1) confirmado en GitHub como **cerrado y fusionado**, de `fix/seguridad-fase0-fase1` a `main`. Merge `04c591f2fbc09c23b74a31f7ef4d781a2f7fe72c`, realizado el **28-dic-2026 a las 13:37:24 de Ecuador** (18:37:24 UTC). El cierre del PR ya no es un pendiente.
+- Entrega: doce commits, uno por tarea. T1–T10 cubren SQL/propiedad, JWT, diagnósticos, CORS, límites/cabeceras, comprobantes privados, privacidad pública, limpieza y CI. T11 (`9a6b510`) descuenta logins exitosos solo en `/login` y comprueba IPs independientes detrás del proxy; T12 (`19d144a`) documenta variables, pruebas posteriores al deploy y cambios visibles.
+- Evidencia conservada del 28-dic: **66 pruebas aprobadas, 1 omitida, 0 fallos**, guards **49/49** y regresión de jornadas/logos **PASS**. CI de la entrega [aprobado](https://github.com/raocampo/SGD/actions/runs/52351645525) y CI del merge en `main` [aprobado](https://github.com/raocampo/SGD/actions/runs/52359838362), ambos comprobados al documentar este cierre.
+- README, memoria, pendientes, índice, revisión técnica, estado y guía de seguridad actualizados para reflejar T1–T12 integradas. Este cierre parte de `origin/main` en `04c591f` y se publica en `docs/cierre-pr1-t1-t12`, sin modificar `main` ni reabrir el PR de seguridad.
+- **Producción pendiente de comprobación:** variables `NODE_ENV`, `TRUST_PROXY=1`, `JWT_SECRET` y `CORS_ORIGINS`; aplicación de la migración 084; salud, login web/móvil, Socket.io, overlay y comprobantes. La fusión y CI no acreditan despliegue ni migraciones. Checklist en [guía de seguridad](SEGURIDAD_FASE0_FASE1.md#checklist-antes-del-deploy).
+- Se conservan los pendientes anteriores: integración PostgreSQL optativa, OBS real, actualización de dependencias (16 avisos del audit del 28-dic, uno crítico), eliminatorias 082/083 y demás validaciones operativas. No se repitieron pruebas funcionales por cambios exclusivamente documentales; no se inspeccionaron `.env`, configuraciones de Railway/Vercel ni BD, ni se ejecutaron despliegues o migraciones.
+
 ## 2026-12-28 - T12: checklist de producción y revisión T1–T12
 
 - `.env.example` conserva `TRUST_PROXY=0` local y aclara que Railway usa 1 por su proxy. Guía de seguridad con checklist de NODE_ENV/JWT/CORS/TRUST_PROXY, pruebas posteriores al deploy y cambios visibles para el cliente.

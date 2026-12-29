@@ -1,4 +1,10 @@
-## 2026-12-28 - Estado vigente y siguientes pasos
+## 2026-12-29 - Seguridad T1–T12 integrada; PR #1 cerrado
+
+- [PR #1](https://github.com/raocampo/SGD/pull/1) confirmado cerrado y fusionado a `main`: `04c591f`, 28-dic-2026 a las 13:37:24 de Ecuador. CI de la entrega y del merge aprobado. Doce commits, uno por tarea; T11 evita consumir límite con logins exitosos y T12 consolida la checklist productiva.
+- Verificación final del 28-dic: **66 pruebas aprobadas / 1 omitida / 0 fallos**, guards **49/49** y jornadas/logos **PASS**. La integración PostgreSQL optativa quedó omitida; no se repitió la suite en este cierre exclusivamente documental.
+- No hay fusión pendiente del bloque. Siguen por confirmar despliegue, migración 084, variables de Railway y QA web/móvil/Socket.io/overlay/comprobantes; detalle en [guía de seguridad](SEGURIDAD_FASE0_FASE1.md) y [pendientes actuales](PENDIENTES_ACTUALES.md). No se modificaron servicios ni datos de producción.
+
+## 2026-12-28 - Estado vigente y siguientes pasos al cierre de esa fecha
 
 - Repositorio actualizado con `git pull --ff-only` hasta `c79992f`; 90 archivos locales previos verificados idénticos al remoto y conservados en respaldo stash. Documentación de continuidad actualizada.
 - Portada: decoración temporal implementada, con fase de fin de año del 28 al 31-dic, Año Nuevo del 1 al 3-ene y desactivación el 4-ene (hora de Ecuador). Pendiente confirmar visualmente en producción; copyright dinámico permanente.

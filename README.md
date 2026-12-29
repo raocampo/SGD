@@ -4,11 +4,11 @@ Sistema web para administracion de campeonatos: eventos/categorias, equipos, jug
 
 Produccion actual: `https://ltyc.corpsimtelec.com/`.
 
-Estado revisado el **2026-12-28 (America/Guayaquil)**: repositorio actualizado hasta `c79992f`. El sistema incluye co-organizador, planillas y finanzas por categoría, transmisiones con OBS/Prism y publicidad, fixture personalizado y edición independiente del número visible. La portada incorpora decoración temporal de Navidad/Año Nuevo con apagado automático el 4-ene-2027. Producción documentada en Railway (backend) y Vercel (frontend); el despliegue actual no se comprobó en esta sesión.
+Estado revisado el **2026-12-29 (America/Guayaquil)**: seguridad T1–T12 integrada en `main` hasta `04c591f`. El sistema incluye co-organizador, planillas y finanzas por categoría, transmisiones con OBS/Prism y publicidad, fixture personalizado y edición independiente del número visible. La portada incorpora decoración temporal de Navidad/Año Nuevo con apagado automático el 4-ene-2027. Producción documentada en Railway (backend) y Vercel (frontend); el despliegue actual no se comprobó en esta sesión.
 
 Para continuar: [Pendientes actuales](docs/PENDIENTES_ACTUALES.md), [Memoria del proyecto](docs/MEMORIA_PROYECTO.md) y [Bitácora](docs/BITACORA_AVANCES.md). Prioridad funcional: confirmar las migraciones 082/083 y validar el flujo completo de eliminatorias. Los cierres antiguos se conservan como referencia histórica.
 
-Revisión de seguridad T1–T10 implementada en la rama `fix/seguridad-fase0-fase1`, pendiente de revisión/fusión y despliegue. [Configuración, migración 084 y pruebas](docs/SEGURIDAD_FASE0_FASE1.md). Pruebas de backend: `npm --prefix backend test`.
+Seguridad **T1–T12 integrada en `main`** mediante el [PR #1, cerrado y fusionado](https://github.com/raocampo/SGD/pull/1), commit `04c591f` del 28-dic-2026; cierre documental verificado el 29-dic. CI de entrega y merge aprobado. Última validación local: **66 pruebas aprobadas, 1 omitida, 0 fallos**, guards 49/49 y jornadas PASS. Pendiente confirmar despliegue, migración 084, variables y pruebas en producción. [Configuración y checklist](docs/SEGURIDAD_FASE0_FASE1.md). Pruebas de backend: `npm --prefix backend test`.
 
 ## Tabla de Contenidos
 - [1. Vision General](#1-vision-general)

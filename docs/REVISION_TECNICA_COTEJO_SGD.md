@@ -1,8 +1,8 @@
 # Cotejo SGD: revisión técnica y plan PRO
 
-## Resultado de implementación T1–T10 (28-dic-2026)
+## Resultado de implementación T1–T12 y cierre del PR (verificado 29-dic-2026)
 
-Implementadas en `fix/seguridad-fase0-fase1`, con un commit por tarea y pruebas `node:test`. No se fusionó con `main` ni se desplegó. La revisión original que sigue se conserva como antecedente; sus estados pendientes de T1–T10 se sustituyen por este resultado.
+Implementadas en `fix/seguridad-fase0-fase1`, con doce commits, uno por tarea, y pruebas `node:test`. [PR #1](https://github.com/raocampo/SGD/pull/1) **cerrado y fusionado a `main`** el 28-dic-2026 a las 13:37:24 de Ecuador, merge `04c591f`. CI de la entrega y del merge aprobado. No se verificaron despliegue ni migraciones en este cierre. La revisión original que sigue se conserva como antecedente; sus estados pendientes de T1–T10 se sustituyen por este resultado.
 
 | Tarea | Resultado |
 | --- | --- |
@@ -16,12 +16,14 @@ Implementadas en `fix/seguridad-fase0-fase1`, con un commit por tarea y pruebas 
 | T8 | Sin teléfono/email en consulta y respuesta de ficha pública; frontend público ajustado. |
 | T9 | Once copias retiradas tras búsqueda de referencias; regresión de imports/scripts activos. |
 | T10 | npm test funcional y CI por push/PR con npm ci, pruebas, guards y regresión de jornadas. |
+| T11 | Login exitoso no consume el límite; otras rutas siguen contando éxitos y fallos, con instancias propias. Pruebas de IPs independientes con TRUST_PROXY=1. |
+| T12 | Checklist de variables de Railway, pruebas posteriores al deploy y cambios visibles para el cliente; valor local TRUST_PROXY=0 conservado en el ejemplo. |
 
-Verificación local: `npm ci` correcto; `npm --prefix backend test`: **63 aprobadas, 1 omitida, 0 fallos**; guards **49/49**; jornadas/logos **PASS**. Arranque real del servidor con su configuración local existente y `/salud` **200**; proceso detenido antes de la limpieza programada. No se inspeccionaron ni editaron `.env`, ni se ejecutó `prestart` o migraciones.
+Verificación final local del 28-dic tras T11–T12: `npm --prefix backend test`: **66 aprobadas, 1 omitida, 0 fallos**; guards **49/49**; jornadas/logos **PASS**. La entrega previa T1–T10 comprobó `npm ci` y el arranque real del servidor con `/salud` **200**, deteniéndolo antes de la limpieza programada. No se inspeccionaron ni editaron `.env`, ni se ejecutó `prestart` o migraciones. La suite no se repitió en el cierre documental del 29-dic.
 
 Adaptación de T10: `node --test tests/` falla con `MODULE_NOT_FOUND` en Node 24.14.1 de este Windows. Se usa `node --test tests/*.test.js`, probado y compatible con Windows/Linux.
 
-Entrega y configuración: [Guía de seguridad y despliegue](SEGURIDAD_FASE0_FASE1.md). Antes de producción: aplicar 084, confirmar `NODE_ENV`, `JWT_SECRET`, `CORS_ORIGINS` y `TRUST_PROXY`; validar con OBS real. CI remoto debe consultarse en GitHub Actions para el commit de esta rama. La integración PostgreSQL optativa no se ejecutó. `npm audit` reporta 16 avisos restantes (1 crítico); su actualización requiere un bloque separado. Las tareas del dueño y Fases 2–3 siguen fuera de alcance.
+Entrega y configuración: [Guía de seguridad y despliegue](SEGURIDAD_FASE0_FASE1.md). Pendiente confirmar en producción la migración 084, `NODE_ENV`, `JWT_SECRET`, `CORS_ORIGINS` y `TRUST_PROXY=1`, además de la prueba con OBS real. [CI del merge aprobado](https://github.com/raocampo/SGD/actions/runs/52359838362). La integración PostgreSQL optativa no se ejecutó. El audit del 28-dic registró 16 avisos restantes (1 crítico); su actualización requiere un bloque separado. Las tareas del dueño y Fases 2–3 siguen fuera de alcance.
 
 ---
 

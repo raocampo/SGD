@@ -1,14 +1,15 @@
 # Memoria de continuidad LT&C
 
-Actualizada el 2026-12-28 (America/Guayaquil).
+Actualizada el 2026-12-29 (America/Guayaquil).
 
 ## Para retomar ahora
 
-- Último bloque: revisión técnica T1–T10 implementada en `fix/seguridad-fase0-fase1`, con commit por tarea. Ver [resultado y despliegue](SEGURIDAD_FASE0_FASE1.md). No fusionado ni desplegado; pendiente migración 084 y confirmar JWT/CORS/proxies de Railway. `npm ci` correcto; suite ampliada 63 PASS/1 omitida/0 fallos, guards 49/49, jornadas PASS y arranque local `/salud` 200. No se inspeccionaron `.env` ni se ejecutaron migraciones. La integración PostgreSQL y OBS real quedan pendientes; audit informa 16 avisos para otro bloque.
+- Último bloque: **T1–T12 integradas en `main`**, [PR #1 cerrado y fusionado](https://github.com/raocampo/SGD/pull/1), merge `04c591f` del 28-dic-2026 a las 13:37:24 de Ecuador. Confirmado el 29-dic; CI de entrega y merge aprobado. T11 descuenta éxitos solo en `/login`, conserva las otras rutas e incluye pruebas de IPs detrás del proxy; T12 deja la checklist productiva y cambios visibles. Ver [resultado y despliegue](SEGURIDAD_FASE0_FASE1.md).
+- Última validación funcional registrada (28-dic): **66 PASS / 1 omitida / 0 fallos**, guards 49/49 y jornadas/logos PASS. El arranque local `/salud` 200 corresponde a la verificación previa de T1–T10. El cierre del 29-dic solo documenta: no acredita despliegue, variables ni migración 084 en producción. Pendientes la checklist de Railway (`TRUST_PROXY=1`), QA web/móvil/Socket.io/overlay/comprobantes, PostgreSQL optativo, OBS real y los 16 avisos del audit del 28-dic. Cierre documental en `docs/cierre-pr1-t1-t12`, desde el merge de `origin/main`.
 - Leer [Pendientes actuales](PENDIENTES_ACTUALES.md): es la lista vigente, por encima de los pendientes históricos de este documento.
 - Pull de `dce1460` a `c79992f` completado. Los 90 archivos locales previos coincidían con el remoto; respaldo `stash` del 28-dic conservado y verificado íntegro, sin necesidad de reaplicarlo. Al terminar cada tarea: commit y push a `main`, según la preferencia registrada del usuario.
 - Próximo bloque funcional: confirmar Railway y migraciones 082/083; probar fixture personalizado, proyección/generación, cambio de etiqueta, avance de ganador/MP y programación por ronda.
-- Último cambio recibido: decoración estacional de portada. Revisar fase fin-de-año desde el 28-dic, Año Nuevo el 1-ene y apagado el 4-ene-2027; el parámetro `temporada` fuerza una vista previa y no sirve para comprobar el apagado automático.
+- Antecedente anterior al bloque de seguridad: decoración estacional de portada. Revisar fase fin-de-año desde el 28-dic, Año Nuevo el 1-ene y apagado el 4-ene-2027; el parámetro `temporada` fuerza una vista previa y no sirve para comprobar el apagado automático.
 - Pruebas del 28-dic: backend 44 aprobadas/1 omitida/0 fallos, guards 49/49, jornadas/logos PASS y sintaxis de `temporada.js` OK. No se inició servidor ni se consultó BD o producción.
 - Cerrados según historial: Banco de Loja corregido (04-dic), seguridad de transmisiones (20-nov), co-organizador y Excel Induloja; TURN descartado. La conexión productiva se recuperó el 04-dic, pero no se comprobó en esta sesión. Las entradas antiguas que dicen pendiente no reabren estos puntos.
 

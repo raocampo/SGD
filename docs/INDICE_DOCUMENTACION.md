@@ -1,30 +1,30 @@
 # Indice de Documentacion LT&C
 
-Ultima actualizacion: 2026-12-28
+Ultima actualizacion: 2026-12-29
 
 ## Documentos clave
 
-- [Revisión técnica T1–T10](REVISION_TECNICA_COTEJO_SGD.md)
-  - Alcance original y resultado de implementación en la rama `fix/seguridad-fase0-fase1`; un commit por tarea, pruebas y límites.
+- [Revisión técnica T1–T12](REVISION_TECNICA_COTEJO_SGD.md)
+  - Alcance original y resultado final; PR #1 cerrado y fusionado a `main` en `04c591f`, doce commits, pruebas y límites.
 - [Seguridad: despliegue y pruebas](SEGURIDAD_FASE0_FASE1.md)
-  - Migración 084, JWT, CORS, proxies, CSP, comprobantes privados y CI; variables a confirmar en Railway antes de fusionar/desplegar.
+  - PR #1 fusionado, CI aprobado, migración 084, JWT, CORS, proxies, CSP, comprobantes privados y checklist de producción pendiente de comprobación.
 - [Pendientes actuales](PENDIENTES_ACTUALES.md)
   - Lista vigente para continuar: eliminatorias y migraciones 082/083, portada con fechas de cambio, datos financieros, QA de transmisiones y decisiones/insumos. Incluye validación local del 28-dic y continuidad entre equipos.
-- [Último cierre documental](BITACORA_AVANCES.md#2026-12-28---git-pull-y-continuidad-documental)
-  - Pull de `dce1460` a `c79992f`, respaldo de 90 archivos verificado y pruebas locales. Sin consultas a producción ni migraciones ejecutadas en esta sesión.
+- [Último cierre documental](BITACORA_AVANCES.md#2026-12-29---cierre-del-pr-1-y-continuidad-de-seguridad-t1t12)
+  - Cierre/fusión del PR #1 confirmado, CI de entrega y merge aprobado y continuidad de T1–T12; sin acceso a producción ni migraciones ejecutadas al documentar.
 - [Eliminatorias en la guía operativa](GUIA_OPERATIVA_CLIENTE_LT_C.md#armar-y-programar-las-eliminatorias)
   - Configuración, fixture personalizado, base Interempresarial, edición del número visible, programación por ronda y resultados.
 - [Punto de continuidad de eliminatorias](BITACORA_AVANCES.md#2026-12-13---punto-de-continuidad-de-eliminatorias)
   - Cambios publicados, migraciones 082 y 083, pruebas y pasos para retomar.
 - `docs/MEMORIA_PROYECTO.md`
-  - Memoria de continuidad actualizada el 28-dic: punto de partida, fixture personalizado, portada estacional, verificaciones, decisiones vigentes y antecedentes por módulo.
+  - Memoria de continuidad actualizada el 29-dic: cierre del PR #1, T1–T12 integradas, verificaciones y pendientes productivos, además de antecedentes por módulo.
 - `docs/INCIDENTE_RAILWAY_2026-10-21.md`
   - Respuesta al incidente y cierre del 22-oct: backend desplegado, JWT/PostgreSQL/Gmail rotados, 19 refresh tokens revocados, evidencia y límites de la revisión. Correo SMTP de Hobby y QA visual pendientes. No contiene credenciales.
 - `docs/BITACORA_AVANCES.md`
-  - Registro vivo por fecha de todo lo implementado y pendientes de la siguiente sesion. Última revisión del 28-dic: pull, respaldo verificado y pendientes consolidados; decoración estacional del 24-dic y continuidad de eliminatorias del 13-dic. Cierre del 04-dic con pendientes; saldos a favor, walkover, tarjetas técnicas y mora, migración 081 (04-dic parte 2); pago de Banco de Loja registrado como cargo (04-dic); cierre del 24-nov con pendientes; videos locales de OBS desde el Panel de Director (24-nov); anuncios con imágenes y videos/reels en las transmisiones, migración 080 (24-nov); Panel de Director con pestañas y vista previa (24-nov); Transmisiones rediseñada con Reabrir (24-nov); cierre del 23-nov con pendientes (primera entrada); Finanzas respeta la categoría del equipo (23-nov); manual de transmisiones y partidos en vivo en la portada (23-nov); postales de posiciones por grupo y llave proyectada (23-nov); cierre del 20-nov con pendientes (primera entrada); seguridad de transmisiones — propiedad del organizador y sockets autenticados (20-nov); sanciones en orden cronológico y novedades por equipo en la planilla (20-nov); cierre del 12-nov con pendientes (primera entrada); inscripción y premios por categoría en Finanzas (12-nov); cierre del 09-nov con pendientes para la oficina; transmisión simultánea multiplataforma y publicidad en el overlay, migración 079 (09-nov); transmisiones con OBS/Prism (sin TURN) y paneles Director/Broadcast/Viewer/Overlay reparados (09-nov); Nuevo Campeonato por secciones, alta de básquetbol corregida (migración 078), cierre de «80 FC»/Induloja/co-organizador (09-nov); pendientes de código cerrados — planilla, modales en celular, portal del jugador, auditoría por persona (09-nov); co-organizador / acceso adicional, migración 077 (09-nov); error de lectura por numeración de equipos (23-oct); impresión/PDF/XLSX según el mayor plantel inscrito, filtros de despliegues, categorías y código de pertenencia en espera.
+  - Registro vivo por fecha de todo lo implementado y pendientes de la siguiente sesion. Última revisión del 29-dic: cierre del PR #1 y continuidad T1–T12; cierre del 28-dic: pull, respaldo verificado y pendientes consolidados; decoración estacional del 24-dic y continuidad de eliminatorias del 13-dic. Cierre del 04-dic con pendientes; saldos a favor, walkover, tarjetas técnicas y mora, migración 081 (04-dic parte 2); pago de Banco de Loja registrado como cargo (04-dic); cierre del 24-nov con pendientes; videos locales de OBS desde el Panel de Director (24-nov); anuncios con imágenes y videos/reels en las transmisiones, migración 080 (24-nov); Panel de Director con pestañas y vista previa (24-nov); Transmisiones rediseñada con Reabrir (24-nov); cierre del 23-nov con pendientes (primera entrada); Finanzas respeta la categoría del equipo (23-nov); manual de transmisiones y partidos en vivo en la portada (23-nov); postales de posiciones por grupo y llave proyectada (23-nov); cierre del 20-nov con pendientes (primera entrada); seguridad de transmisiones — propiedad del organizador y sockets autenticados (20-nov); sanciones en orden cronológico y novedades por equipo en la planilla (20-nov); cierre del 12-nov con pendientes (primera entrada); inscripción y premios por categoría en Finanzas (12-nov); cierre del 09-nov con pendientes para la oficina; transmisión simultánea multiplataforma y publicidad en el overlay, migración 079 (09-nov); transmisiones con OBS/Prism (sin TURN) y paneles Director/Broadcast/Viewer/Overlay reparados (09-nov); Nuevo Campeonato por secciones, alta de básquetbol corregida (migración 078), cierre de «80 FC»/Induloja/co-organizador (09-nov); pendientes de código cerrados — planilla, modales en celular, portal del jugador, auditoría por persona (09-nov); co-organizador / acceso adicional, migración 077 (09-nov); error de lectura por numeración de equipos (23-oct); impresión/PDF/XLSX según el mayor plantel inscrito, filtros de despliegues, categorías y código de pertenencia en espera.
   - La entrada mas reciente va arriba. La del 2026-10-22 cierra el despliegue y rotacion de credenciales; las del 2026-10-21 registran la respuesta inicial al incidente Railway y la asociacion inicial de dirigente/tecnico/jugador; las del 2026-10-20, planilla movil y migracion 076; la del 2026-10-16, el selector Campeonato en Usuarios y Roles. "2026-10-14 - Estado consolidado" trae la lista de pendientes A-D, complementada por las entradas posteriores. Los cierres del 2026-10-10/11 explican el entorno Fedora y la continuidad entre equipos (MEGA no sincroniza `.git` ni `.env`).
 - `docs/ESTADO_IMPLEMENTACION_SGD.md`
-  - Estado por módulo frente a la propuesta original; priorizar la entrada del 2026-12-28 y Pendientes actuales sobre las tablas y entradas históricas.
+  - Estado por módulo frente a la propuesta original; priorizar la entrada del 2026-12-29 y Pendientes actuales sobre las tablas y entradas históricas.
 - `docs/propuestaDesarrolloSGD.md`
   - Documento base de alcance funcional del proyecto.
 - `docs/CAMBIOS_IMPLEMENTADOS.md`

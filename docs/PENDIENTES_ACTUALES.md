@@ -1,14 +1,23 @@
 # Pendientes para continuar LT&C
 
-Actualizado: 2026-12-28 (America/Guayaquil). Esta lista prevalece sobre los pendientes de entradas históricas. Registrar aquí las confirmaciones nuevas y su evidencia.
+Actualizado: 2026-12-29 (America/Guayaquil). Esta lista prevalece sobre los pendientes de entradas históricas. Registrar aquí las confirmaciones nuevas y su evidencia.
 
 ## Punto de partida
 
-- Trabajo posterior del 28-dic: T1–T10 implementadas en `fix/seguridad-fase0-fase1`, con diez commits por tarea al cerrar; **pendiente revisión/fusión y despliegue**. Ver [guía de seguridad](SEGURIDAD_FASE0_FASE1.md): migración 084 y variables de Railway. Pruebas ampliadas: 63 aprobadas, 1 omitida, 0 fallos; arranque local verificado. `npm audit` deja 16 avisos (1 crítico) para un bloque de actualización separado. Las referencias siguientes a `main` son el punto de partida anterior a esta rama.
+- **T1–T12 integradas en `main`**: [PR #1 cerrado y fusionado](https://github.com/raocampo/SGD/pull/1), commit `04c591f` del 28-dic, confirmado el 29-dic. CI de entrega y merge aprobado. Pruebas finales registradas: **66 aprobadas, 1 omitida, 0 fallos**, guards 49/49 y jornadas PASS. La fusión ya no está pendiente; faltan confirmaciones de producción. Ver [guía de seguridad](SEGURIDAD_FASE0_FASE1.md). Las referencias siguientes al pull del 28-dic son antecedentes.
 - `main` actualizado con `git pull --ff-only`: `dce1460` → `c79992f`. Los 90 archivos locales previos coincidían con el remoto; se verificaron también contra el respaldo `stash` del 28-dic, conservado como copia local. No hace falta reaplicarlo.
-- Última funcionalidad recibida: decoración temporal de la portada, gorro y saludo diario (`c79992f`). Código previo de eliminatorias: `6b114ba`.
+- Funcionalidad recibida antes del bloque de seguridad: decoración temporal de la portada, gorro y saludo diario (`c79992f`). Código previo de eliminatorias: `6b114ba`.
 - Producción documentada: backend Railway y frontend Vercel. No se consultaron servicios ni bases de datos en esta sesión. La migración 081 fue confirmada en producción el 04-dic; faltan confirmaciones de 082 y 083.
 - Validación local del 28-dic: backend **44 aprobadas / 1 omitida / 0 fallos**, guards frontend **49/49**, regresión de jornadas/logos **PASS** y sintaxis de `temporada.js` correcta. La omitida necesita PostgreSQL local; estas pruebas no acreditan despliegue ni QA visual de producción.
+
+## 0. Seguridad integrada: verificar producción
+
+- [ ] Confirmar que la versión desplegada incluye `04c591f` y comprobar la aplicación de `084_canchas_propietario.sql`.
+- [ ] Confirmar la checklist de variables de la [guía](SEGURIDAD_FASE0_FASE1.md#checklist-antes-del-deploy): `NODE_ENV=production`, `TRUST_PROXY=1`, JWT de al menos 32 caracteres y orígenes CORS explícitos de LT&C/Vercel.
+- [ ] Comprobar `/salud`, login web y móvil, partido en vivo por Socket.io, overlay y «Ver» de comprobantes desde admin. Completar la prueba con OBS real.
+- [ ] Planificar la actualización de dependencias: el audit del 28-dic dejó 16 avisos, uno crítico; no se volvió a ejecutar al documentar el cierre.
+
+El deploy, las variables y las migraciones no se revisaron ni modificaron en el cierre documental del 29-dic. La integración PostgreSQL optativa sigue pendiente. La [guía](SEGURIDAD_FASE0_FASE1.md) conserva los cambios visibles que se deben comunicar al cliente.
 
 ## 1. Eliminatorias: siguiente bloque funcional
 

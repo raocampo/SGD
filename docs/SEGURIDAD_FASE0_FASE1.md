@@ -1,6 +1,12 @@
 # Seguridad T1–T12: implementación y despliegue
 
-Rama de trabajo: `fix/seguridad-fase0-fase1`. No fusionar automáticamente con `main`.
+Rama de implementación: `fix/seguridad-fase0-fase1`. [PR #1](https://github.com/raocampo/SGD/pull/1) **cerrado y fusionado a `main`** el 28-dic-2026 a las 13:37:24 de Ecuador, commit `04c591f`. Cierre documental verificado el 29-dic-2026. El despliegue y la aplicación de migraciones no se han comprobado en este cierre.
+
+## Entrega integrada
+
+T1–T10 incorporan listas blancas SQL y propiedad de canchas, JWT centralizado, diagnósticos restringidos, CORS compartido con Socket.io, límites y Helmet/CSP, comprobantes privados, privacidad de equipos, retiro de copias antiguas y CI. T11 evita que los logins exitosos consuman el límite; T12 documenta la configuración productiva y los cambios visibles. Son doce commits, uno por tarea, hasta `19d144a` antes del merge.
+
+CI confirmado: [entrega de la rama](https://github.com/raocampo/SGD/actions/runs/52351645525) y [merge en main](https://github.com/raocampo/SGD/actions/runs/52359838362), ambos aprobados. Las verificaciones locales registradas abajo corresponden al 28-dic; este cierre del 29-dic solo modifica documentación.
 
 ## Configuración de Railway
 
@@ -70,9 +76,9 @@ Pruebas después del deploy:
 - La ficha pública del equipo ya no muestra teléfono ni correo.
 - Los enlaces directos a comprobantes ya no abren; se usa «Ver» desde el panel admin con sesión autenticada.
 
-## Antes de fusionar y desplegar
+## Continuidad tras la fusión
 
-1. Revisar los commits T1–T12 y CI de la rama. El merge y el deploy quedan a cargo del dueño.
+1. Fusión completada en el PR #1, commit `04c591f`, con CI aprobado. No volver a tratar el merge como pendiente. Confirmar por separado qué versión está desplegada.
 2. Completar la checklist de variables de producción anterior. Ver ejemplos sin secretos en `backend/.env.example`; `TRUST_PROXY=0` se conserva para desarrollo local.
 3. Aplicar 084 con el mecanismo de migraciones; revisar las canchas antiguas sin dueño. No se asignan automáticamente.
 4. Validar una descarga con admin/propietario y rechazo de otra cuenta; revisar overlay, imágenes/exportación, WebRTC y fuentes locales de OBS en los dominios reales. Helmet solo alcanza respuestas de Express; Vercel sirve su frontend por separado.
